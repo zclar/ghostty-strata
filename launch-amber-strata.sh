@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+launcher_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
+repo_dir="$(cd -- "$(dirname -- "$launcher_path")" && pwd)"
 cache_dir="${XDG_CACHE_HOME:-${HOME:?}/.cache}/amber-strata"
 helper_source="$repo_dir/experiments/menu-deploy/strata-popover-hook.c"
 helper_library="$cache_dir/libstrata-popover-hook.so"
