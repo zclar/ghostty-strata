@@ -347,6 +347,32 @@ messagedialog {
   to { opacity: 1; }
 }
 
+@keyframes strata-menu-border-trace {
+  0% {
+    border-color: @strata_border;
+    border-top-color: @strata_bright;
+  }
+
+  25% {
+    border-color: @strata_border;
+    border-right-color: @strata_bright;
+  }
+
+  50% {
+    border-color: @strata_border;
+    border-bottom-color: @strata_bright;
+  }
+
+  75% {
+    border-color: @strata_border;
+    border-left-color: @strata_bright;
+  }
+
+  100% {
+    border-color: @strata_border;
+  }
+}
+
 popover {
   transition: none;
 }
@@ -372,18 +398,20 @@ popover.strata-deploy > contents {
 }
 
 popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child > box:first-child {
-  border: 1px solid @strata_border;
+  border: 2px solid @strata_border;
   border-radius: 12px;
   background-color: rgba(22, 12, 3, 0.94);
   box-shadow:
     0 8px 24px alpha(@strata_bg, 0.72),
     inset 0 0 0 1px alpha(@strata_bright, 0.08);
   transform-origin: top center;
-  animation: strata-menu-deploy-test 690ms linear 1 both;
+  animation:
+    strata-menu-deploy-test 690ms linear 1 both,
+    strata-menu-border-trace 480ms linear 690ms 1 forwards;
 }
 
 popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child > box:first-child > * {
-  animation: strata-menu-content-reveal 180ms ease-out 690ms 1 both;
+  animation: strata-menu-content-reveal 480ms ease-out 690ms 1 both;
 }
 
 popover modelbutton,
