@@ -310,7 +310,7 @@ messagedialog {
     transform: scaleX(0.008) scaleY(0.01);
   }
 
-  45% {
+  43.5% {
     opacity: 1;
     background-color: @strata_bright;
     border-color: transparent;
@@ -319,30 +319,25 @@ messagedialog {
     transform: scaleX(0.008) scaleY(1);
   }
 
-  50% {
+  80% {
     opacity: 1;
-    background-color: @strata_panel;
-    border-color: transparent;
-    border-radius: 0;
-    box-shadow: none;
-    transform: scaleX(0.008) scaleY(1);
-  }
-
-  58% {
-    opacity: 1;
-    background-color: @strata_panel;
+    background-color: rgba(22, 12, 3, 0.94);
     border-color: @strata_border;
     border-radius: 12px;
-    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
+    box-shadow:
+      0 8px 24px alpha(@strata_bg, 0.72),
+      inset 0 0 0 1px alpha(@strata_bright, 0.08);
     transform: scaleX(0.16) scaleY(1);
   }
 
   100% {
     opacity: 1;
-    background-color: @strata_panel;
+    background-color: rgba(22, 12, 3, 0.94);
     border-color: @strata_border;
     border-radius: 12px;
-    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
+    box-shadow:
+      0 8px 24px alpha(@strata_bg, 0.72),
+      inset 0 0 0 1px alpha(@strata_bright, 0.08);
     transform: scaleX(1) scaleY(1);
   }
 }
@@ -363,27 +358,52 @@ popover > arrow {
 }
 
 popover > contents {
+  padding: 0;
   animation: none;
 }
 
-/* Animate the single painted panel. The former broad `.menu` shell rule is
- * intentionally absent above, avoiding the duplicate full-size outline. */
+/* GtkPopoverContent includes a 6px scrolled-window inset, and its first
+ * GtkMenuSectionBox reserves another 68px for stack interpolation. Animate
+ * the section's inner GtkBox: its bounds end exactly after the final option. */
 popover.strata-deploy > contents {
-  transform-origin: top center;
-  animation: strata-menu-deploy-test 5000ms linear 1 both;
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
-popover.strata-deploy > contents > * {
-  animation: strata-menu-content-reveal 650ms ease-out 5000ms 1 both;
+popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child > box:first-child {
+  border: 1px solid @strata_border;
+  border-radius: 12px;
+  background-color: rgba(22, 12, 3, 0.94);
+  box-shadow:
+    0 8px 24px alpha(@strata_bg, 0.72),
+    inset 0 0 0 1px alpha(@strata_bright, 0.08);
+  transform-origin: top center;
+  animation: strata-menu-deploy-test 690ms linear 1 both;
+}
+
+popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child > box:first-child > * {
+  animation: strata-menu-content-reveal 180ms ease-out 690ms 1 both;
 }
 
 popover modelbutton,
 menuitem {
   min-height: 30px;
-  margin: 2px 4px;
-  padding: 3px 9px;
+  margin: 2px;
+  padding: 3px 6px;
   border-radius: 9px;
   color: @strata_text;
+  font-family: "Terminus (TTF)";
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+popover accelerator {
+  color: @strata_muted;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 popover modelbutton:hover,

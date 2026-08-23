@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -23,6 +24,9 @@ typedef guint (*timeout_add_fn)(guint, gboolean (*)(void *), void *);
 typedef void *(*object_ref_fn)(void *);
 typedef void (*object_unref_fn)(void *);
 typedef gboolean (*widget_mapped_fn)(void *);
+typedef void *(*widget_child_fn)(void *);
+typedef int (*widget_dimension_fn)(void *);
+typedef const char *(*type_name_fn)(void *);
 
 static GType popover_type;
 static value_object_fn value_object;
@@ -32,6 +36,22 @@ static css_class_fn remove_class;
 static object_unref_fn object_unref;
 static widget_mapped_fn widget_mapped;
 static int installed;
+
+static void print_widget_tree(void *widget, int depth) {
+  widget_child_fn first_child = dlsym(RTLD_DEFAULT, "gtk_widget_get_first_child");
+  widget_child_fn next_sibling = dlsym(RTLD_DEFAULT, "gtk_widget_get_next_sibling");
+  widget_dimension_fn get_width = dlsym(RTLD_DEFAULT, "gtk_widget_get_width");
+  widget_dimension_fn get_height = dlsym(RTLD_DEFAULT, "gtk_widget_get_height");
+  type_name_fn type_name = dlsym(RTLD_DEFAULT, "g_type_name_from_instance");
+  if (!first_child || !next_sibling || !get_width || !get_height || !type_name)
+    return;
+
+  dprintf(2, "strata-tree: %*s%s %dx%d\n", depth * 2, "",
+          type_name(widget), get_width(widget), get_height(widget));
+  if (depth >= 6) return;
+  for (void *child = first_child(widget); child; child = next_sibling(child))
+    print_widget_tree(child, depth + 1);
+}
 
 static void install_hooks(void);
 
@@ -66,6 +86,7 @@ static gboolean on_map(GSignalInvocationHint *hint, guint count,
   (void)hint; (void)count; (void)data;
   void *widget = value_object(values);
   if (widget && type_check(widget, popover_type)) {
+    print_widget_tree(widget, 0);
     timeout_add_fn timeout_add = dlsym(RTLD_DEFAULT, "g_timeout_add");
     object_ref_fn object_ref = dlsym(RTLD_DEFAULT, "g_object_ref");
     remove_class(widget, "strata-deploy");
