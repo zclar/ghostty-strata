@@ -322,22 +322,18 @@ messagedialog {
   80% {
     opacity: 1;
     background-color: rgba(22, 12, 3, 0.94);
-    border-color: @strata_border;
+    border-color: transparent;
     border-radius: 12px;
-    box-shadow:
-      0 8px 24px alpha(@strata_bg, 0.72),
-      inset 0 0 0 1px alpha(@strata_bright, 0.08);
+    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
     transform: scaleX(0.16) scaleY(1);
   }
 
   100% {
     opacity: 1;
     background-color: rgba(22, 12, 3, 0.94);
-    border-color: @strata_border;
+    border-color: transparent;
     border-radius: 12px;
-    box-shadow:
-      0 8px 24px alpha(@strata_bg, 0.72),
-      inset 0 0 0 1px alpha(@strata_bright, 0.08);
+    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
     transform: scaleX(1) scaleY(1);
   }
 }
@@ -349,27 +345,31 @@ messagedialog {
 
 @keyframes strata-menu-border-trace {
   0% {
-    border-color: @strata_border;
-    border-top-color: @strata_bright;
-  }
-
-  25% {
-    border-color: @strata_border;
-    border-right-color: @strata_bright;
-  }
-
-  50% {
-    border-color: @strata_border;
-    border-bottom-color: @strata_bright;
-  }
-
-  75% {
-    border-color: @strata_border;
-    border-left-color: @strata_bright;
+    border-color: transparent;
+    background-image:
+      linear-gradient(#160c03, #160c03),
+      conic-gradient(
+        from 0deg at 50% 50%,
+        @strata_border 0deg,
+        @strata_border 0deg,
+        transparent 0deg,
+        transparent 360deg
+      );
+    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
   }
 
   100% {
-    border-color: @strata_border;
+    border-color: transparent;
+    background-image:
+      linear-gradient(#160c03, #160c03),
+      conic-gradient(
+        from 0deg at 50% 50%,
+        @strata_border 0deg,
+        @strata_border 360deg,
+        transparent 360deg,
+        transparent 360deg
+      );
+    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
   }
 }
 
@@ -398,20 +398,25 @@ popover.strata-deploy > contents {
 }
 
 popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child > box:first-child {
-  border: 2px solid @strata_border;
+  border: 2px solid transparent;
   border-radius: 12px;
   background-color: rgba(22, 12, 3, 0.94);
+  background-image: none;
+  background-repeat: no-repeat;
+  background-position: center, center;
+  background-size: 100% 100%, 100% 100%;
+  background-clip: padding-box, border-box;
+  background-origin: border-box, border-box;
   box-shadow:
-    0 8px 24px alpha(@strata_bg, 0.72),
-    inset 0 0 0 1px alpha(@strata_bright, 0.08);
+    0 8px 24px alpha(@strata_bg, 0.72);
   transform-origin: top center;
   animation:
     strata-menu-deploy-test 690ms linear 1 both,
-    strata-menu-border-trace 480ms linear 690ms 1 forwards;
+    strata-menu-border-trace 720ms linear 690ms 1 forwards;
 }
 
 popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child > box:first-child > * {
-  animation: strata-menu-content-reveal 480ms ease-out 690ms 1 both;
+  animation: strata-menu-content-reveal 720ms ease-out 690ms 1 both;
 }
 
 popover modelbutton,
