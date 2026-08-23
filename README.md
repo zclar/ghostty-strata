@@ -101,6 +101,10 @@ repository as the source of truth. If `config.ghostty` already exists, it is
 moved to a timestamped backup first. Restart Ghostty after the first install.
 Later changes can be loaded with `Ctrl+Shift+,`.
 
+The installer updates the regular **Ghostty** launcher to build and preload the
+small GTK menu-animation companion before Ghostty starts, so every new window
+shares the complete interface treatment.
+
 To update:
 
 ```bash

@@ -34,6 +34,7 @@ link_file "$repo_dir/adapters" "$config_dir/adapters"
 link_file "$repo_dir/adapter-sdk" "$config_dir/adapter-sdk"
 link_file "$repo_dir/font-profile.sh" "$config_dir/font-profile.sh"
 link_file "$repo_dir/settings.py" "$config_dir/settings.py"
+link_file "$repo_dir/launch-amber-strata.sh" "$config_dir/launch-amber-strata.sh"
 link_file "$repo_dir/themes/Amber Strata" "$config_dir/themes/Amber Strata"
 link_file "$repo_dir/shaders/amber-strata.glsl" "$config_dir/shaders/amber-strata.glsl"
 link_file "$repo_dir/shaders/cursor-pulse.glsl" "$config_dir/shaders/cursor-pulse.glsl"
@@ -54,6 +55,9 @@ applications_dir="${XDG_DATA_HOME:-${HOME:?}/.local/share}/applications"
 mkdir -p "$applications_dir"
 printf '[Desktop Entry]\nType=Application\nName=Amber Strata Settings\nComment=Configure the Amber Strata Ghostty theme\nExec=python3 %s/settings.py\nTerminal=false\nCategories=Settings;Utility;\n' \
     "$config_dir" > "$applications_dir/amber-strata-settings.desktop"
+
+printf '[Desktop Entry]\nType=Application\nName=Ghostty\nGenericName=Terminal\nComment=Ghostty with the Amber Strata interface\nExec=%s/launch-amber-strata.sh\nIcon=com.mitchellh.ghostty\nTerminal=false\nCategories=System;TerminalEmulator;\nStartupNotify=true\nStartupWMClass=com.mitchellh.ghostty\nActions=new-window;\n\n[Desktop Action new-window]\nName=New Window\nExec=%s/launch-amber-strata.sh\n' \
+    "$config_dir" "$config_dir" > "$applications_dir/com.mitchellh.ghostty.desktop"
 
 if [[ ! -e "$config_dir/shaders/active.glsl" ]]; then
     profile_contents="$(<"$repo_dir/shaders/amber-strata.glsl")"
