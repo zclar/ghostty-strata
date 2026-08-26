@@ -3,6 +3,7 @@
 @define-color strata_surface rgba(27, 15, 4, 0.76);
 @define-color strata_surface_hover rgba(43, 24, 6, 0.84);
 @define-color strata_border #6a3c0d;
+@define-color strata_trace #c8731e;
 @define-color strata_muted #a96318;
 @define-color strata_text #ea851d;
 @define-color strata_bright #ffb840;
@@ -218,6 +219,27 @@ tabbar menubutton > button.toggle {
     radial-gradient(circle at 16px 28px, @strata_text 0, @strata_text 1.3px, transparent 1.4px);
 }
 
+/* The menu's built-in dropdown arrow is a separate GTK node. The Strata
+ * matrix glyph is painted on the button itself, so the stock marker must not
+ * share the active tile. */
+tabbar menubutton arrow,
+tabbar menubutton.strata-menu-open > button.toggle > arrow,
+tabbar menubutton.strata-menu-open > button.toggle > image {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+tabbar menubutton.strata-menu-open > button.toggle > box {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+
 /* The start action is Ghostty's AdwSplitButton: New Tab on the left and the
  * New Split menu on the right. Give each half its own compact matrix glyph. */
 tabbar splitbutton > button image,
@@ -286,6 +308,383 @@ button:checked {
   box-shadow: inset 0 0 0 1px alpha(@strata_bg, 0.28);
 }
 
+/* Keep the Strata glyph visible when Ghostty marks either top-bar toggle as
+ * active. The general checked style inverts the tile, so these dots invert to
+ * the background color instead of disappearing into the amber fill. */
+tabbar > button.toggle:checked {
+  background-image:
+    radial-gradient(circle at 10px 17px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 16px 17px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 22px 17px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 10px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 16px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 22px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 10px 29px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 16px 29px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 22px 29px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px);
+}
+
+/* GtkMenuButton enters :active/:checked before the popover map hook can add
+ * .strata-menu-open. Suppress the generic instant amber fill during that tiny
+ * gap so the first visible fill is the deliberate bottom-up animation. */
+tabbar menubutton > button.toggle:active,
+tabbar menubutton > button.toggle:checked {
+  color: @strata_bright;
+  background-color: transparent;
+  border-color: @strata_border;
+  box-shadow: none;
+}
+
+@keyframes strata-menu-open-tile {
+  0% {
+    background-image: linear-gradient(@strata_text, @strata_text);
+    background-size: 100% 0%;
+    background-position: bottom;
+  }
+  40% {
+    background-image: linear-gradient(@strata_text, @strata_text);
+    background-size: 100% 100%;
+    background-position: bottom;
+  }
+  46% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, 100% 100%;
+  }
+  52% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, 100% 100%;
+  }
+  58% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, 100% 100%;
+  }
+  64% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 20px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, auto, 100% 100%;
+  }
+  70% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 20px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 24px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, auto, auto, 100% 100%;
+  }
+  76% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 20px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 24px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, auto, auto, auto, 100% 100%;
+  }
+  82% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 20px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 24px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, auto, auto, auto, auto, 100% 100%;
+  }
+  88% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 20px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 24px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 20px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, auto, auto, auto, auto, auto, 100% 100%;
+  }
+  100% {
+    background-image:
+      radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 20px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 24px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 12px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 20px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 28px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, auto, auto, auto, auto, auto, auto, 100% 100%;
+  }
+}
+
+@keyframes strata-split-menu-open-tile {
+  0% {
+    background-image: linear-gradient(@strata_text, @strata_text);
+    background-size: 100% 0%;
+    background-position: bottom;
+  }
+  34% {
+    background-image: linear-gradient(@strata_text, @strata_text);
+    background-size: 100% 100%;
+    background-position: bottom;
+  }
+  46% {
+    background-image:
+      radial-gradient(circle at 10px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, 100% 100%;
+  }
+  58% {
+    background-image:
+      radial-gradient(circle at 10px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 22px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, 100% 100%;
+  }
+  70% {
+    background-image:
+      radial-gradient(circle at 10px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 22px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 13px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, 100% 100%;
+  }
+  82% {
+    background-image:
+      radial-gradient(circle at 10px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 22px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 13px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 19px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, auto, 100% 100%;
+  }
+  100% {
+    background-image:
+      radial-gradient(circle at 10px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 22px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 13px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 19px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      radial-gradient(circle at 16px 28px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+      linear-gradient(@strata_text, @strata_text);
+    background-size: auto, auto, auto, auto, auto, 100% 100%;
+  }
+}
+
+tabbar menubutton.strata-menu-open > button.toggle {
+  color: @strata_bg;
+  background-color: transparent;
+  background-image:
+    radial-gradient(circle at 8px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 12px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 16px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 20px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 24px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 12px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 16px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 20px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 16px 28px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    linear-gradient(to bottom, transparent 0%, transparent 50%, @strata_text 50%, @strata_text 100%);
+  background-repeat: no-repeat;
+  border-color: @strata_bright;
+  box-shadow: inset 0 0 0 1px alpha(@strata_bg, 0.28);
+  background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%;
+  animation: strata-menu-highlight-main 480ms ease-out 1 both;
+}
+
+tabbar splitbutton > menubutton.strata-menu-open > button.toggle {
+  background-image:
+    radial-gradient(circle at 10px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 22px 18px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 13px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 19px 23px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    radial-gradient(circle at 16px 28px, @strata_bg 0, @strata_bg 1.3px, transparent 1.4px),
+    linear-gradient(to bottom, transparent 0%, transparent 50%, @strata_text 50%, @strata_text 100%);
+  background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%;
+  animation: strata-menu-highlight-split 480ms ease-out 1 both;
+}
+
+tabbar menubutton.strata-menu-open.strata-dot-1 > button.toggle {
+  background-size: 100% 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%;
+}
+tabbar menubutton.strata-menu-open.strata-dot-2 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%;
+}
+tabbar menubutton.strata-menu-open.strata-dot-3 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%;
+}
+tabbar menubutton.strata-menu-open.strata-dot-4 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%;
+}
+tabbar menubutton.strata-menu-open.strata-dot-5 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 0 0, 100% 200%;
+}
+tabbar menubutton.strata-menu-open.strata-dot-6 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 100% 200%;
+}
+tabbar menubutton.strata-menu-open.strata-dot-7 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 100% 200%;
+}
+tabbar menubutton.strata-menu-open.strata-dot-8 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 100% 200%;
+}
+tabbar menubutton.strata-menu-open.strata-dot-9 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 200%;
+}
+
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-1 > button.toggle {
+  background-size: 100% 100%, 0 0, 0 0, 0 0, 0 0, 100% 200%;
+}
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-2 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 100% 200%;
+}
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-3 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 100% 200%;
+}
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-4 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 100% 200%;
+}
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-5 > button.toggle,
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-6 > button.toggle,
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-7 > button.toggle,
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-8 > button.toggle,
+tabbar splitbutton > menubutton.strata-menu-open.strata-dot-9 > button.toggle {
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 200%;
+}
+
+@keyframes strata-menu-dots-main-numeric {
+  0%   { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  12%  { background-size: 100% 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  24%  { background-size: 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  36%  { background-size: 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  48%  { background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  60%  { background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  70%  { background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 100% 200%; }
+  80%  { background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 100% 200%; }
+  90%  { background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 100% 200%; }
+  100% { background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 200%; }
+}
+
+@keyframes strata-menu-dots-split-numeric {
+  0%   { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  20%  { background-size: 100% 100%, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  40%  { background-size: 100% 100%, 100% 100%, 0 0, 0 0, 0 0, 100% 200%; }
+  60%  { background-size: 100% 100%, 100% 100%, 100% 100%, 0 0, 0 0, 100% 200%; }
+  80%  { background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 0 0, 100% 200%; }
+  100% { background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 200%; }
+}
+
+@keyframes strata-menu-highlight-main {
+  from { background-position: center, center, center, center, center, center, center, center, center, center top; }
+  to   { background-position: center, center, center, center, center, center, center, center, center, center bottom; }
+}
+
+@keyframes strata-menu-highlight-split {
+  from { background-position: center, center, center, center, center, center top; }
+  to   { background-position: center, center, center, center, center, center bottom; }
+}
+
+@keyframes strata-menu-dots-main-stable {
+  0%   { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  12%  { background-size: auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  24%  { background-size: auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  36%  { background-size: auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  48%  { background-size: auto, auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  60%  { background-size: auto, auto, auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  70%  { background-size: auto, auto, auto, auto, auto, auto, 0 0, 0 0, 0 0, 100% 200%; }
+  80%  { background-size: auto, auto, auto, auto, auto, auto, auto, 0 0, 0 0, 100% 200%; }
+  90%  { background-size: auto, auto, auto, auto, auto, auto, auto, auto, 0 0, 100% 200%; }
+  100% { background-size: auto, auto, auto, auto, auto, auto, auto, auto, auto, 100% 200%; }
+}
+
+@keyframes strata-menu-dots-split-stable {
+  0%   { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  20%  { background-size: auto, 0 0, 0 0, 0 0, 0 0, 100% 200%; }
+  40%  { background-size: auto, auto, 0 0, 0 0, 0 0, 100% 200%; }
+  60%  { background-size: auto, auto, auto, 0 0, 0 0, 100% 200%; }
+  80%  { background-size: auto, auto, auto, auto, 0 0, 100% 200%; }
+  100% { background-size: auto, auto, auto, auto, auto, 100% 200%; }
+}
+
+@keyframes strata-menu-highlight-rise {
+  from {
+    box-shadow:
+      inset 0 0 0 1px alpha(@strata_bg, 0.28),
+      inset 0 -40px 0 -40px @strata_text;
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 1px alpha(@strata_bg, 0.28),
+      inset 0 -40px 0 0 @strata_text;
+  }
+}
+
+@keyframes strata-menu-dots-main {
+  0%   { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  12%  { background-size: auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  24%  { background-size: auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  36%  { background-size: auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  48%  { background-size: auto, auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  60%  { background-size: auto, auto, auto, auto, auto, 0 0, 0 0, 0 0, 0 0; }
+  70%  { background-size: auto, auto, auto, auto, auto, auto, 0 0, 0 0, 0 0; }
+  80%  { background-size: auto, auto, auto, auto, auto, auto, auto, 0 0, 0 0; }
+  90%  { background-size: auto, auto, auto, auto, auto, auto, auto, auto, 0 0; }
+  100% { background-size: auto, auto, auto, auto, auto, auto, auto, auto, auto; }
+}
+
+@keyframes strata-menu-dots-split {
+  0%   { background-size: 0 0, 0 0, 0 0, 0 0, 0 0; }
+  20%  { background-size: auto, 0 0, 0 0, 0 0, 0 0; }
+  40%  { background-size: auto, auto, 0 0, 0 0, 0 0; }
+  60%  { background-size: auto, auto, auto, 0 0, 0 0; }
+  80%  { background-size: auto, auto, auto, auto, 0 0; }
+  100% { background-size: auto, auto, auto, auto, auto; }
+}
+
+@keyframes strata-menu-open-smooth {
+  0%  { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 0%; }
+  32% { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 100%; }
+  40% { background-size: auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 100%; }
+  47% { background-size: auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 100%; }
+  54% { background-size: auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 100%; }
+  61% { background-size: auto, auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 100%; }
+  68% { background-size: auto, auto, auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 100% 100%; }
+  75% { background-size: auto, auto, auto, auto, auto, auto, 0 0, 0 0, 0 0, 100% 100%; }
+  82% { background-size: auto, auto, auto, auto, auto, auto, auto, 0 0, 0 0, 100% 100%; }
+  89% { background-size: auto, auto, auto, auto, auto, auto, auto, auto, 0 0, 100% 100%; }
+  100% { background-size: auto, auto, auto, auto, auto, auto, auto, auto, auto, 100% 100%; }
+}
+
+@keyframes strata-split-menu-open-smooth {
+  0%  { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 100% 0%; }
+  32% { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 100% 100%; }
+  45% { background-size: auto, 0 0, 0 0, 0 0, 0 0, 100% 100%; }
+  58% { background-size: auto, auto, 0 0, 0 0, 0 0, 100% 100%; }
+  71% { background-size: auto, auto, auto, 0 0, 0 0, 100% 100%; }
+  84% { background-size: auto, auto, auto, auto, 0 0, 100% 100%; }
+  100% { background-size: auto, auto, auto, auto, auto, 100% 100%; }
+}
+
 popover > contents,
 popover.background > contents,
 menu,
@@ -319,12 +718,48 @@ messagedialog {
     transform: scaleX(0.008) scaleY(1);
   }
 
+  50% {
+    opacity: 1;
+    background-color: rgba(238, 145, 30, 0.98);
+    border-color: transparent;
+    border-radius: 1px;
+    box-shadow: none;
+    transform: scaleX(0.018) scaleY(1);
+  }
+
+  58% {
+    opacity: 1;
+    background-color: rgba(176, 94, 16, 0.97);
+    border-color: transparent;
+    border-radius: 3px;
+    box-shadow: none;
+    transform: scaleX(0.042) scaleY(1);
+  }
+
+  67% {
+    opacity: 1;
+    background-color: rgba(105, 55, 9, 0.96);
+    border-color: transparent;
+    border-radius: 6px;
+    box-shadow: none;
+    transform: scaleX(0.078) scaleY(1);
+  }
+
+  74% {
+    opacity: 1;
+    background-color: rgba(52, 28, 6, 0.95);
+    border-color: transparent;
+    border-radius: 9px;
+    box-shadow: none;
+    transform: scaleX(0.118) scaleY(1);
+  }
+
   80% {
     opacity: 1;
     background-color: rgba(22, 12, 3, 0.94);
     border-color: transparent;
     border-radius: 12px;
-    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
+    box-shadow: none;
     transform: scaleX(0.16) scaleY(1);
   }
 
@@ -333,7 +768,7 @@ messagedialog {
     background-color: rgba(22, 12, 3, 0.94);
     border-color: transparent;
     border-radius: 12px;
-    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
+    box-shadow: none;
     transform: scaleX(1) scaleY(1);
   }
 }
@@ -350,12 +785,12 @@ messagedialog {
       linear-gradient(#160c03, #160c03),
       conic-gradient(
         from 0deg at 50% 50%,
-        @strata_border 0deg,
-        @strata_border 0deg,
+        @strata_trace 0deg,
+        @strata_trace 0deg,
         transparent 0deg,
         transparent 360deg
       );
-    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
+    box-shadow: none;
   }
 
   100% {
@@ -364,12 +799,12 @@ messagedialog {
       linear-gradient(#160c03, #160c03),
       conic-gradient(
         from 0deg at 50% 50%,
-        @strata_border 0deg,
-        @strata_border 360deg,
+        @strata_trace 0deg,
+        @strata_trace 360deg,
         transparent 360deg,
         transparent 360deg
       );
-    box-shadow: 0 8px 24px alpha(@strata_bg, 0.72);
+    box-shadow: none;
   }
 }
 
@@ -377,9 +812,19 @@ popover {
   transition: none;
 }
 
-popover > arrow {
+popover arrow,
+popover > arrow,
+popover.background arrow,
+popover.strata-deploy arrow {
   min-width: 0;
   min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: transparent;
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
   opacity: 0;
 }
 
@@ -407,16 +852,15 @@ popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child
   background-size: 100% 100%, 100% 100%;
   background-clip: padding-box, border-box;
   background-origin: border-box, border-box;
-  box-shadow:
-    0 8px 24px alpha(@strata_bg, 0.72);
+  box-shadow: none;
   transform-origin: top center;
   animation:
     strata-menu-deploy-test 690ms linear 1 both,
-    strata-menu-border-trace 720ms linear 690ms 1 forwards;
+    strata-menu-border-trace 520ms cubic-bezier(0.45, 0, 0.55, 1) 690ms 1 forwards;
 }
 
 popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child > box:first-child > * {
-  animation: strata-menu-content-reveal 720ms ease-out 690ms 1 both;
+  animation: strata-menu-content-reveal 400ms ease-out 690ms 1 both;
 }
 
 popover modelbutton,
