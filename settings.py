@@ -16,6 +16,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "gho
 FONT_CONFIG = CONFIG / "font.ghostty"
 ACTIVE_SHADER = CONFIG / "shaders" / "active.glsl"
 AGENT_MODE = CONFIG / "agent-mode"
+BORDER_MODE = CONFIG / "border-mode"
 ADAPTERS = {
     path.stem: json.loads(path.read_text()).get("name", path.stem)
     for path in sorted((REPO / "adapters").glob("*.json"))
@@ -80,6 +81,12 @@ class Settings(tk.Tk):
         saved_agent_mode = AGENT_MODE.read_text().strip() if AGENT_MODE.exists() else "core"
         self.agent_mode = tk.StringVar(
             value=saved_agent_mode if saved_agent_mode in ADAPTERS else "core"
+        )
+        saved_border_mode = BORDER_MODE.read_text().strip() if BORDER_MODE.exists() else "border-patrol"
+        self.border_mode = tk.StringVar(
+            value=saved_border_mode
+            if saved_border_mode in {"border-patrol", "fluorescent"}
+            else "border-patrol"
         )
         self.status = tk.StringVar(value="Changes preview here immediately.")
         self.identity_phase = 0
@@ -231,6 +238,22 @@ class Settings(tk.Tk):
         ).pack(anchor="w", pady=(8, 0))
         ttk.Label(
             effects,
+            text="Border motion",
+            style="Card.TLabel",
+        ).pack(anchor="w", pady=(13, 3))
+        for mode, label in (
+            ("border-patrol", "Border Patrol  /  perimeter sweep"),
+            ("fluorescent", "Fluorescent  /  ignition flicker"),
+        ):
+            ttk.Radiobutton(
+                effects,
+                text=label,
+                value=mode,
+                variable=self.border_mode,
+                command=self._apply_border_live,
+            ).pack(anchor="w", pady=2)
+        ttk.Label(
+            effects,
             text="Interface compatibility",
             style="Card.TLabel",
         ).pack(anchor="w", pady=(13, 3))
@@ -318,6 +341,12 @@ class Settings(tk.Tk):
         label = ADAPTERS.get(self.agent_mode.get(), self.agent_mode.get())
         self.status.set(f"Interface mode: {label}.")
 
+    def _apply_border_live(self) -> None:
+        CONFIG.mkdir(parents=True, exist_ok=True)
+        BORDER_MODE.write_text(f"{self.border_mode.get()}\n")
+        label = "Fluorescent ignition" if self.border_mode.get() == "fluorescent" else "Border Patrol"
+        self.status.set(f"Border motion: {label}. Reopen a menu to preview.")
+
     def _write_font(self) -> None:
         family, style, thicken, default_strength, width, _minimum = FONTS[self.font_choice.get()]
         strength = self.thickness.get() if thicken else default_strength
@@ -334,6 +363,7 @@ class Settings(tk.Tk):
     def _apply(self) -> None:
         self._write_font()
         self._apply_glow_live()
+        self._apply_border_live()
         result = subprocess.run(["ghostty", "+validate-config"], capture_output=True, text=True)
         if result.returncode == 0:
             self.status.set("Applied. Existing Ghostty windows: press Ctrl+Shift+, once.")

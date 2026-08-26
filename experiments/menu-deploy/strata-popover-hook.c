@@ -1,7 +1,11 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <fcntl.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 typedef unsigned long GType;
 typedef unsigned int guint;
@@ -38,6 +42,15 @@ typedef struct {
 typedef void (*popover_pointing_fn)(void *, const GdkRectangle *);
 typedef void (*popover_offset_fn)(void *, int, int);
 typedef void (*popover_present_fn)(void *);
+
+/* Optional native renderer. These remain weak so the companion can still be
+ * built on systems that only have the GTK runtime; CSS is the fallback. */
+extern gboolean strata_border_renderer_attach(void *popover)
+    __attribute__((weak));
+extern void strata_border_renderer_start(void *popover, gboolean fluorescent)
+    __attribute__((weak));
+extern void strata_border_renderer_stop(void *popover)
+    __attribute__((weak));
 
 static GType popover_type;
 static GType menu_button_type;
@@ -99,6 +112,25 @@ static void start_dot_reveal(void *widget) {
   if (!reveal) return;
   reveal->widget = object_ref(widget);
   timeout_add(530, reveal_next_dot, reveal);
+}
+
+static gboolean fluorescent_border_enabled(void) {
+  const char *config_home = getenv("XDG_CONFIG_HOME");
+  const char *home = getenv("HOME");
+  char path[1024];
+  if (config_home && *config_home)
+    snprintf(path, sizeof(path), "%s/ghostty/border-mode", config_home);
+  else if (home && *home)
+    snprintf(path, sizeof(path), "%s/.config/ghostty/border-mode", home);
+  else
+    return 0;
+
+  int fd = open(path, O_RDONLY | O_CLOEXEC);
+  if (fd < 0) return 0;
+  char mode[32] = {0};
+  ssize_t count = read(fd, mode, sizeof(mode) - 1);
+  close(fd);
+  return count > 0 && strncmp(mode, "fluorescent", 11) == 0;
 }
 
 static void hide_stock_menu_image(void *widget) {
@@ -177,6 +209,16 @@ static gboolean on_map(GSignalInvocationHint *hint, guint count,
       if (set_has_arrow) set_has_arrow(widget, 0);
       add_class(widget, "strata-warmed");
     }
+    gboolean fluorescent = fluorescent_border_enabled();
+    remove_class(widget, "strata-border-patrol");
+    remove_class(widget, "strata-border-fluorescent");
+    add_class(widget, fluorescent
+        ? "strata-border-fluorescent" : "strata-border-patrol");
+    if (strata_border_renderer_attach &&
+        strata_border_renderer_attach(widget)) {
+      add_class(widget, "strata-native-border");
+      strata_border_renderer_start(widget, fluorescent);
+    }
     mark_menu_from_popover(widget, 1);
     remove_class(widget, "strata-deploy");
     if (timeout_add && object_ref)
@@ -190,6 +232,7 @@ static gboolean on_unmap(GSignalInvocationHint *hint, guint count,
   (void)hint; (void)count; (void)data;
   void *widget = value_object(values);
   if (widget && type_check(widget, popover_type)) {
+    if (strata_border_renderer_stop) strata_border_renderer_stop(widget);
     mark_menu_from_popover(widget, 0);
     remove_class(widget, "strata-deploy");
   }

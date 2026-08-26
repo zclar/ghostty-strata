@@ -49,6 +49,9 @@ link_file "$repo_dir/fonts/dist/StrataMatrix-Regular.ttf" "$font_dir/StrataMatri
 if [[ ! -e "$config_dir/font.ghostty" ]]; then
     printf 'font-family = Terminus (TTF)\nfont-style = Medium\nfont-thicken = true\nfont-thicken-strength = 165\nadjust-cell-width = -6%%\n' > "$config_dir/font.ghostty"
 fi
+if [[ ! -e "$config_dir/border-mode" ]]; then
+    printf 'border-patrol\n' > "$config_dir/border-mode"
+fi
 fc-cache -f "$font_dir"
 
 applications_dir="${XDG_DATA_HOME:-${HOME:?}/.local/share}/applications"
