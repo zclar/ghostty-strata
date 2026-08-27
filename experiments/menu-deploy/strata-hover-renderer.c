@@ -109,7 +109,10 @@ static void strata_hover_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
       bounds.origin.y + bounds.size.height * (1.0f - rise),
       bounds.size.width,
       bounds.size.height * rise);
-  GdkRGBA wash = {0.918, 0.522, 0.114, 0.22};
+  GdkRGBA amber = {0.949, 0.604, 0.141, 1.0};
+  gtk_widget_get_color(self->button, &amber);
+  GdkRGBA wash = amber;
+  wash.alpha = 0.22;
   gtk_snapshot_append_color(snapshot, &wash, &fill);
   gtk_snapshot_pop(snapshot);
 
@@ -117,7 +120,6 @@ static void strata_hover_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
   guint count;
   glyph_points(self->glyph, &points, &count);
   guint visible = MIN(count, (guint)floorf(CLAMP(elapsed / 0.38f, 0, 1) * (count + 1)));
-  GdkRGBA amber = {0.918, 0.522, 0.114, 1.0};
   for (guint i = 0; i < visible; i++) {
     graphene_point_t center = {
       bounds.origin.x + points[i].x,
@@ -279,23 +281,19 @@ static void tab_leave(GtkEventControllerMotion *controller, gpointer data) {
   }
 }
 
-static gboolean clear_tab_ignite(gpointer data) {
-  GtkWidget *tab = data;
-  gtk_widget_remove_css_class(tab, "strata-tab-multipoint");
-  g_object_unref(tab);
-  return G_SOURCE_REMOVE;
-}
-
 static void tab_state_changed(GtkWidget *tab, GtkStateFlags previous,
                               gpointer data) {
   (void)data;
   GtkStateFlags selected = GTK_STATE_FLAG_CHECKED | GTK_STATE_FLAG_SELECTED;
-  if ((gtk_widget_get_state_flags(tab) & selected) && !(previous & selected)) {
-    gtk_widget_remove_css_class(tab, "strata-tab-multipoint");
+  gboolean is_selected = (gtk_widget_get_state_flags(tab) & selected) != 0;
+  gboolean was_selected = (previous & selected) != 0;
+  if (is_selected && !was_selected) {
     /* Tabs have one signature transition regardless of the menu setting:
-     * Multipoint Ignite. Border Patrol and Fluorescent remain menu choices. */
+     * Multipoint Ignite. Keep its completed border until this tab is no
+     * longer selected; Border Patrol and Fluorescent remain menu choices. */
     gtk_widget_add_css_class(tab, "strata-tab-multipoint");
-    g_timeout_add(940, clear_tab_ignite, g_object_ref(tab));
+  } else if (!is_selected && was_selected) {
+    gtk_widget_remove_css_class(tab, "strata-tab-multipoint");
   }
 }
 
@@ -328,6 +326,9 @@ static gboolean maybe_attach_tab(GtkWidget *widget) {
   g_signal_connect(widget, "state-flags-changed",
                    G_CALLBACK(tab_state_changed), reveal);
   gtk_widget_add_css_class(widget, "strata-native-tab");
+  if (gtk_widget_get_state_flags(widget) &
+      (GTK_STATE_FLAG_CHECKED | GTK_STATE_FLAG_SELECTED))
+    gtk_widget_add_css_class(widget, "strata-tab-multipoint");
   g_object_set_qdata_full(G_OBJECT(widget), tab_quark, reveal, tab_reveal_free);
   return TRUE;
 }

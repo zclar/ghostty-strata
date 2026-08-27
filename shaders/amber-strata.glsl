@@ -171,7 +171,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // core stays sharpened instead of being blurred or overexposed.
     float core = smoothstep(0.025, 0.22, glyphEnergy);
     float haloSpace = 1.0 - core * 0.82;
-    vec3 amberGlow = vec3(1.0, 0.54, 0.12);
+    vec3 amberGlow = vec3(1.0, 0.65, 0.18);
     vec3 color = crispSource;
     // Every typed character moves the cursor and resets iTimeCursorChange.
     // Restore full phosphor energy immediately, then settle to the selected

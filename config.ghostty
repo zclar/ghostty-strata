@@ -17,7 +17,7 @@ window-padding-balance = true
 window-padding-color = background
 window-decoration = client
 window-titlebar-background = #0b0601
-window-titlebar-foreground = #ea851d
+window-titlebar-foreground = #f29a24
 window-title-font-family = DM Mono
 window-subtitle = working-directory
 window-theme = ghostty
@@ -38,10 +38,10 @@ cursor-style = block
 cursor-style-blink = false
 # The shader draws the visible cursor so it can animate true block opacity.
 cursor-opacity = 0
-cursor-color = #ffaa20
+cursor-color = #ffb52e
 # Keep the source glyph visible under the transparent native cursor. The
 # shader applies the dark inverse only while its animated block is visible.
-cursor-text = #ea851d
+cursor-text = #f29a24
 bell-features = no-system,no-audio,attention,title,no-border
 
 # Switchable effect profile. Ghostty hot-reloads this installed shader file.
@@ -49,7 +49,7 @@ custom-shader = shaders/active.glsl
 custom-shader-animation = true
 
 # Keep splits and overlays inside the Amber Strata visual system.
-split-divider-color = #6a3c0d
+split-divider-color = #7a480f
 unfocused-split-opacity = 0.92
 unfocused-split-fill = #100902
 resize-overlay = always

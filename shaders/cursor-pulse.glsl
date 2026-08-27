@@ -104,6 +104,6 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float age = max(iTime - iTimeCursorChange, 0.0);
     float matrixTrail = matrixCursorTrail(fragCoord)
         * exp(-age * 11.0) * float(iFocus);
-    color += vec3(1.0, 0.54, 0.12) * matrixTrail * 0.62;
+    color += vec3(1.0, 0.65, 0.18) * matrixTrail * 0.62;
     fragColor = vec4(color, BACKGROUND_ALPHA);
 }

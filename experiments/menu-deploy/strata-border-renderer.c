@@ -109,7 +109,8 @@ static void strata_border_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
   float elapsed = (now - self->start_time) / 1000000.0f;
   if (elapsed < 0.69f) return;
 
-  GdkRGBA amber = {0.784, 0.451, 0.118, 1.0};
+  GdkRGBA amber = {0.949, 0.604, 0.141, 1.0};
+  gtk_widget_get_color(self->target, &amber);
   GskStroke *stroke = gsk_stroke_new(2.0f);
 
   if (self->mode == STRATA_BORDER_PATROL) {

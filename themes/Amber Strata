@@ -1,15 +1,15 @@
 # Amber Strata palette, ported exactly from CoolRetroTermAmber.colorscheme.
 background = #100902
-foreground = #ea851d
-bold-color = #ef871e
+foreground = #f29a24
+bold-color = #f7a12a
 faint-opacity = 0.53
 
-cursor-color = #ffaa20
-cursor-text = #ea851d
+cursor-color = #ffb52e
+cursor-text = #f29a24
 # Konsole-style full amber inverse with a true-black glyph foreground. The
 # stronger foreground separation keeps letters legible through phosphor glow.
 selection-foreground = #000000
-selection-background = #ea851d
+selection-background = #f29a24
 
 palette = 0=#100902
 palette = 1=#b9370c
@@ -18,13 +18,13 @@ palette = 3=#eb9114
 palette = 4=#5c3614
 palette = 5=#a53e22
 palette = 6=#866f26
-palette = 7=#dc841c
+palette = 7=#e29422
 # ANSI bright black is used by TUIs for raised input panels.
 palette = 8=#2b1806
 palette = 9=#ff6918
 palette = 10=#cdaa24
-palette = 11=#ffcd3e
+palette = 11=#ffd052
 palette = 12=#b97a26
 palette = 13=#f57d3e
 palette = 14=#f2b748
-palette = 15=#ffb840
+palette = 15=#ffc34d
