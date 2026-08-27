@@ -51,6 +51,8 @@ extern void strata_border_renderer_start(void *popover, int mode)
     __attribute__((weak));
 extern void strata_border_renderer_stop(void *popover)
     __attribute__((weak));
+extern gboolean strata_hover_renderer_maybe_attach(void *widget)
+    __attribute__((weak));
 
 static GType popover_type;
 static GType menu_button_type;
@@ -205,6 +207,8 @@ static gboolean on_map(GSignalInvocationHint *hint, guint count,
                        const GValue *values, void *data) {
   (void)hint; (void)count; (void)data;
   void *widget = value_object(values);
+  if (widget && strata_hover_renderer_maybe_attach)
+    strata_hover_renderer_maybe_attach(widget);
   if (widget && type_check(widget, popover_type)) {
     gboolean warm = has_class(widget, "strata-warmed");
     if (!warm) {

@@ -362,6 +362,16 @@ tabbar splitbutton > button:hover {
     strata-menu-dots-main 380ms linear 1 both;
 }
 
+/* Native helpers replace the animated CSS paint path. CSS remains above as a
+ * portable fallback; this state changes only once on pointer enter/leave. */
+windowcontrols button.strata-native-hover-active,
+tabbar button.strata-native-hover-active {
+  animation: none;
+  background-image: none;
+  background-color: alpha(@strata_bg, 0.24);
+  box-shadow: none;
+}
+
 button:active,
 button:checked {
   color: @strata_bg;
