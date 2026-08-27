@@ -300,6 +300,66 @@ button:hover {
   border-color: @strata_border;
 }
 
+/* Titlebar hover language: a restrained phosphor tile rises from the bottom,
+ * then the matrix glyph resolves dot by dot. Activation remains the stronger
+ * full inversion, so hover and click still have distinct visual weight. */
+@keyframes strata-control-hover-rise {
+  from {
+    box-shadow:
+      inset 0 -48px 0 -48px alpha(@strata_text, 0.22),
+      0 0 0 alpha(@strata_text, 0);
+  }
+  to {
+    box-shadow:
+      inset 0 -48px 0 0 alpha(@strata_text, 0.22),
+      0 0 7px alpha(@strata_text, 0.12);
+  }
+}
+
+@keyframes strata-control-dots-8 {
+  0%   { background-size: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  13%  { background-size: auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  26%  { background-size: auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  39%  { background-size: auto, auto, auto, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  52%  { background-size: auto, auto, auto, auto, 0 0, 0 0, 0 0, 0 0; }
+  65%  { background-size: auto, auto, auto, auto, auto, 0 0, 0 0, 0 0; }
+  78%  { background-size: auto, auto, auto, auto, auto, auto, 0 0, 0 0; }
+  90%  { background-size: auto, auto, auto, auto, auto, auto, auto, 0 0; }
+  100% { background-size: auto, auto, auto, auto, auto, auto, auto, auto; }
+}
+
+headerbar windowcontrols button.minimize:hover,
+.titlebar windowcontrols button.minimize:hover,
+windowcontrols button.minimize:hover,
+tabbar splitbutton > menubutton > button.toggle:hover {
+  border-color: alpha(@strata_bright, 0.68);
+  animation:
+    strata-control-hover-rise 280ms ease-out 1 both,
+    strata-menu-dots-split 330ms linear 1 both;
+}
+
+headerbar windowcontrols button.maximize:hover,
+.titlebar windowcontrols button.maximize:hover,
+windowcontrols button.maximize:hover {
+  border-color: alpha(@strata_bright, 0.68);
+  animation:
+    strata-control-hover-rise 280ms ease-out 1 both,
+    strata-control-dots-8 360ms linear 1 both;
+}
+
+headerbar windowcontrols button.close:hover,
+.titlebar windowcontrols button.close:hover,
+windowcontrols button.close:hover,
+tabbar > button.toggle:hover,
+tabbar button.toggle:hover,
+tabbar menubutton > button.toggle:hover,
+tabbar splitbutton > button:hover {
+  border-color: alpha(@strata_bright, 0.68);
+  animation:
+    strata-control-hover-rise 280ms ease-out 1 both,
+    strata-menu-dots-main 380ms linear 1 both;
+}
+
 button:active,
 button:checked {
   color: @strata_bg;
