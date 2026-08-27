@@ -47,7 +47,7 @@ typedef void (*popover_present_fn)(void *);
  * built on systems that only have the GTK runtime; CSS is the fallback. */
 extern gboolean strata_border_renderer_attach(void *popover)
     __attribute__((weak));
-extern void strata_border_renderer_start(void *popover, gboolean fluorescent)
+extern void strata_border_renderer_start(void *popover, int mode)
     __attribute__((weak));
 extern void strata_border_renderer_stop(void *popover)
     __attribute__((weak));
@@ -114,7 +114,7 @@ static void start_dot_reveal(void *widget) {
   timeout_add(530, reveal_next_dot, reveal);
 }
 
-static gboolean fluorescent_border_enabled(void) {
+static int selected_border_mode(void) {
   const char *config_home = getenv("XDG_CONFIG_HOME");
   const char *home = getenv("HOME");
   char path[1024];
@@ -130,7 +130,9 @@ static gboolean fluorescent_border_enabled(void) {
   char mode[32] = {0};
   ssize_t count = read(fd, mode, sizeof(mode) - 1);
   close(fd);
-  return count > 0 && strncmp(mode, "fluorescent", 11) == 0;
+  if (count > 0 && strncmp(mode, "multipoint", 10) == 0) return 2;
+  if (count > 0 && strncmp(mode, "fluorescent", 11) == 0) return 1;
+  return 0;
 }
 
 static void hide_stock_menu_image(void *widget) {
@@ -149,7 +151,7 @@ static void mark_menu_owner(void *widget, void *popover, gboolean open) {
   if (type_check(widget, menu_button_type) && get_popover(widget) == popover) {
     hide_stock_menu_image(widget);
     if (open && set_pointing_to && get_width && get_height) {
-      GdkRectangle anchor = {0, 0, get_width(widget), get_height(widget) + 10};
+      GdkRectangle anchor = {0, 0, get_width(widget), get_height(widget) + 14};
       set_pointing_to(popover, &anchor);
     }
     clear_dot_classes(widget);
@@ -191,7 +193,7 @@ static void strata_load(void) {
 static gboolean deploy_after_frame(void *data) {
   void *widget = data;
   if (widget_mapped(widget)) {
-    set_offset(widget, 0, 10);
+    set_offset(widget, 0, 14);
     present_popover(widget);
     add_class(widget, "strata-deploy");
   }
@@ -209,15 +211,17 @@ static gboolean on_map(GSignalInvocationHint *hint, guint count,
       if (set_has_arrow) set_has_arrow(widget, 0);
       add_class(widget, "strata-warmed");
     }
-    gboolean fluorescent = fluorescent_border_enabled();
+    int border_mode = selected_border_mode();
     remove_class(widget, "strata-border-patrol");
     remove_class(widget, "strata-border-fluorescent");
-    add_class(widget, fluorescent
-        ? "strata-border-fluorescent" : "strata-border-patrol");
+    remove_class(widget, "strata-border-multipoint");
+    add_class(widget, border_mode == 2 ? "strata-border-multipoint" :
+        border_mode == 1 ? "strata-border-fluorescent" :
+                           "strata-border-patrol");
     if (strata_border_renderer_attach &&
         strata_border_renderer_attach(widget)) {
       add_class(widget, "strata-native-border");
-      strata_border_renderer_start(widget, fluorescent);
+      strata_border_renderer_start(widget, border_mode);
     }
     mark_menu_from_popover(widget, 1);
     remove_class(widget, "strata-deploy");

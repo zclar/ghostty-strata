@@ -6,6 +6,7 @@
 typedef enum {
   STRATA_BORDER_PATROL,
   STRATA_BORDER_FLUORESCENT,
+  STRATA_BORDER_MULTIPOINT,
 } StrataBorderMode;
 
 typedef struct _StrataBorder StrataBorder;
@@ -36,22 +37,38 @@ static float ease_in_out(float value) {
   return value * value * (3.0f - 2.0f * value);
 }
 
-static float fluorescent_level(float value) {
-  static const struct { float at, level; } keys[] = {
-    {0.00f, 0.00f}, {0.08f, 0.34f}, {0.12f, 0.00f},
-    {0.21f, 0.82f}, {0.27f, 0.20f}, {0.34f, 0.00f},
-    {0.45f, 1.00f}, {0.52f, 0.42f}, {0.60f, 0.86f},
-    {0.68f, 0.12f}, {0.74f, 0.12f}, {0.75f, 1.00f},
-    {0.83f, 0.58f}, {0.90f, 0.82f}, {1.00f, 0.82f},
+static float ignition_level(float local) {
+  if (local <= 0.0f) return 0.0f;
+  if (local < 0.07f) return 0.14f * (local / 0.07f);
+  if (local < 0.13f) return 0.14f + 0.76f * ((local - 0.07f) / 0.06f);
+  if (local < 0.21f) return 0.90f;
+  if (local < 0.29f) return 0.90f - 0.66f * ((local - 0.21f) / 0.08f);
+  if (local < 0.37f) return 0.24f;
+  if (local < 0.45f) return 0.24f + 0.76f * ((local - 0.37f) / 0.08f);
+  return 1.0f;
+}
+
+static float fluorescent_level(float progress) {
+  return ignition_level(progress - 0.08f);
+}
+
+static float circular_distance(float a, float b) {
+  float distance = fabsf(a - b);
+  return MIN(distance, 1.0f - distance);
+}
+
+static float multipoint_level(float progress, float position) {
+  /* Independent strike points propagate into neighboring arcs. */
+  static const struct { float position, time; } seeds[] = {
+    {0.04f, 0.00f}, {0.31f, 0.14f}, {0.58f, 0.05f}, {0.84f, 0.22f},
   };
-  for (guint i = 1; i < G_N_ELEMENTS(keys); i++) {
-    if (value <= keys[i].at) {
-      float span = keys[i].at - keys[i - 1].at;
-      float mix = span > 0 ? (value - keys[i - 1].at) / span : 1.0f;
-      return keys[i - 1].level + (keys[i].level - keys[i - 1].level) * mix;
-    }
+  float delay = 1.0f;
+  for (guint i = 0; i < G_N_ELEMENTS(seeds); i++) {
+    float candidate = seeds[i].time +
+        circular_distance(position, seeds[i].position) * 0.90f;
+    delay = MIN(delay, candidate);
   }
-  return keys[G_N_ELEMENTS(keys) - 1].level;
+  return ignition_level(progress - delay);
 }
 
 static gboolean same_bounds(const graphene_rect_t *a,
@@ -110,18 +127,51 @@ static void strata_border_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
     } else {
       gtk_snapshot_append_stroke(snapshot, self->path, stroke, &amber);
     }
-  } else {
+  } else if (self->mode == STRATA_BORDER_FLUORESCENT) {
     float progress = CLAMP((elapsed - 0.69f) / 0.76f, 0.0f, 1.0f);
     float level = fluorescent_level(progress);
+    if (progress > 0.86f)
+      level += (1.0f - level) * ((progress - 0.86f) / 0.14f);
     if (level > 0.01f) {
-      amber.alpha = level;
-      GskRoundedRect glow_rect;
-      gsk_rounded_rect_init_from_rect(&glow_rect, &bounds, 12.0f);
       GdkRGBA glow = amber;
-      glow.alpha *= 0.28f;
-      gtk_snapshot_append_outset_shadow(snapshot, &glow_rect, &glow,
-                                        0, 0, 0, 5.0f);
+      glow.alpha = level * 0.20f;
+      GskStroke *glow_stroke = gsk_stroke_new(6.0f);
+      gtk_snapshot_append_stroke(snapshot, self->path, glow_stroke, &glow);
+      gsk_stroke_free(glow_stroke);
+      amber.alpha = level;
       gtk_snapshot_append_stroke(snapshot, self->path, stroke, &amber);
+    }
+  } else {
+    float progress = CLAMP((elapsed - 0.69f) / 0.90f, 0.0f, 1.0f);
+    float length = gsk_path_measure_get_length(self->measure);
+    const guint segment_count = 24;
+    for (guint i = 0; i < segment_count; i++) {
+      float level = multipoint_level(progress,
+                                     (i + 0.5f) / segment_count);
+      if (progress > 0.86f)
+        level += (1.0f - level) * ((progress - 0.86f) / 0.14f);
+      if (level <= 0.01f) continue;
+
+      GskPathPoint start, end;
+      float overlap = length * 0.0025f;
+      float from = MAX(0.0f, length * i / segment_count - overlap);
+      float to = MIN(length, length * (i + 1) / segment_count + overlap);
+      gsk_path_measure_get_point(self->measure, from, &start);
+      gsk_path_measure_get_point(self->measure, to, &end);
+      GskPathBuilder *builder = gsk_path_builder_new();
+      gsk_path_builder_add_segment(builder, self->path, &start, &end);
+      GskPath *segment_path = gsk_path_builder_free_to_path(builder);
+
+      GdkRGBA glow = amber;
+      glow.alpha = level * 0.27f;
+      GskStroke *glow_stroke = gsk_stroke_new(8.0f);
+      gtk_snapshot_append_stroke(snapshot, segment_path, glow_stroke, &glow);
+      gsk_stroke_free(glow_stroke);
+
+      GdkRGBA lit = amber;
+      lit.alpha = level;
+      gtk_snapshot_append_stroke(snapshot, segment_path, stroke, &lit);
+      gsk_path_unref(segment_path);
     }
   }
 
@@ -199,11 +249,13 @@ gboolean strata_border_renderer_attach(void *popover_ptr) {
   return TRUE;
 }
 
-void strata_border_renderer_start(void *popover_ptr, gboolean fluorescent) {
+void strata_border_renderer_start(void *popover_ptr, int mode) {
   if (!renderer_quark) return;
   StrataBorder *self = g_object_get_qdata(G_OBJECT(popover_ptr), renderer_quark);
   if (!self) return;
-  self->mode = fluorescent ? STRATA_BORDER_FLUORESCENT : STRATA_BORDER_PATROL;
+  self->mode = mode == 2 ? STRATA_BORDER_MULTIPOINT :
+               mode == 1 ? STRATA_BORDER_FLUORESCENT :
+                           STRATA_BORDER_PATROL;
   self->start_time = g_get_monotonic_time();
   self->running = TRUE;
   if (!self->tick_id)

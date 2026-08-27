@@ -809,72 +809,40 @@ messagedialog {
 }
 
 @keyframes strata-menu-border-fluorescent {
-  0%, 7% {
+  0% {
     border-color: transparent;
     background-image: linear-gradient(#160c03, #160c03);
     box-shadow: none;
   }
-  8% {
-    border-color: alpha(@strata_trace, 0.34);
-    background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: 0 0 3px alpha(@strata_trace, 0.12);
-  }
-  12%, 20% {
-    border-color: transparent;
-    background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: none;
-  }
-  21% {
-    border-color: alpha(@strata_trace, 0.82);
-    background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: 0 0 6px alpha(@strata_trace, 0.30);
-  }
-  27% {
-    border-color: alpha(@strata_trace, 0.20);
+  12% {
+    border-color: alpha(@strata_trace, 0.12);
     background-image: linear-gradient(#160c03, #160c03);
     box-shadow: 0 0 2px alpha(@strata_trace, 0.08);
   }
-  34%, 44% {
-    border-color: transparent;
+  20%, 29% {
+    border-color: alpha(@strata_trace, 0.88);
     background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: none;
+    box-shadow: 0 0 5px alpha(@strata_trace, 0.28);
   }
-  45% {
-    border-color: @strata_bright;
+  38%, 47% {
+    border-color: alpha(@strata_trace, 0.18);
     background-image: linear-gradient(#160c03, #160c03);
-    box-shadow:
-      0 0 5px alpha(@strata_bright, 0.48),
-      inset 0 0 3px alpha(@strata_bright, 0.18);
+    box-shadow: 0 0 2px alpha(@strata_trace, 0.08);
   }
-  52% {
-    border-color: alpha(@strata_trace, 0.42);
+  53%, 65% {
+    border-color: @strata_trace;
+    background-image: linear-gradient(#160c03, #160c03);
+    box-shadow: 0 0 6px alpha(@strata_trace, 0.34);
+  }
+  72%, 80% {
+    border-color: alpha(@strata_trace, 0.40);
     background-image: linear-gradient(#160c03, #160c03);
     box-shadow: 0 0 3px alpha(@strata_trace, 0.14);
   }
-  60% {
+  86%, 100% {
     border-color: @strata_trace;
     background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: 0 0 5px alpha(@strata_trace, 0.32);
-  }
-  68%, 74% {
-    border-color: alpha(@strata_trace, 0.12);
-    background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: none;
-  }
-  75% {
-    border-color: @strata_bright;
-    background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: 0 0 6px alpha(@strata_bright, 0.42);
-  }
-  83% {
-    border-color: alpha(@strata_trace, 0.58);
-    background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: 0 0 3px alpha(@strata_trace, 0.18);
-  }
-  90%, 100% {
-    border-color: @strata_trace;
-    background-image: linear-gradient(#160c03, #160c03);
-    box-shadow: 0 0 3px alpha(@strata_trace, 0.16);
+    box-shadow: 0 0 6px alpha(@strata_trace, 0.34);
   }
 }
 
@@ -930,6 +898,14 @@ popover.strata-deploy > contents scrolledwindow viewport stack > box:first-child
 }
 
 popover.strata-deploy.strata-border-fluorescent > contents scrolledwindow viewport stack > box:first-child > box:first-child {
+  animation:
+    strata-menu-deploy-test 690ms linear 1 both,
+    strata-menu-border-fluorescent 760ms linear 690ms 1 forwards;
+}
+
+/* Native builds illuminate independent arcs. CSS-only installs retain the
+ * closest compatible whole-border fluorescent ignition. */
+popover.strata-deploy.strata-border-multipoint > contents scrolledwindow viewport stack > box:first-child > box:first-child {
   animation:
     strata-menu-deploy-test 690ms linear 1 both,
     strata-menu-border-fluorescent 760ms linear 690ms 1 forwards;

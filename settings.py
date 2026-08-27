@@ -85,7 +85,7 @@ class Settings(tk.Tk):
         saved_border_mode = BORDER_MODE.read_text().strip() if BORDER_MODE.exists() else "border-patrol"
         self.border_mode = tk.StringVar(
             value=saved_border_mode
-            if saved_border_mode in {"border-patrol", "fluorescent"}
+            if saved_border_mode in {"border-patrol", "fluorescent", "multipoint"}
             else "border-patrol"
         )
         self.status = tk.StringVar(value="Changes preview here immediately.")
@@ -244,6 +244,7 @@ class Settings(tk.Tk):
         for mode, label in (
             ("border-patrol", "Border Patrol  /  perimeter sweep"),
             ("fluorescent", "Fluorescent  /  ignition flicker"),
+            ("multipoint", "Multipoint Ignite  /  perimeter arcs"),
         ):
             ttk.Radiobutton(
                 effects,
@@ -344,7 +345,12 @@ class Settings(tk.Tk):
     def _apply_border_live(self) -> None:
         CONFIG.mkdir(parents=True, exist_ok=True)
         BORDER_MODE.write_text(f"{self.border_mode.get()}\n")
-        label = "Fluorescent ignition" if self.border_mode.get() == "fluorescent" else "Border Patrol"
+        labels = {
+            "border-patrol": "Border Patrol",
+            "fluorescent": "Fluorescent ignition",
+            "multipoint": "Multipoint perimeter ignition",
+        }
+        label = labels.get(self.border_mode.get(), "Border Patrol")
         self.status.set(f"Border motion: {label}. Reopen a menu to preview.")
 
     def _write_font(self) -> None:
