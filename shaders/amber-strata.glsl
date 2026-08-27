@@ -189,8 +189,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     // Ghostty's native cursor is transparent; draw the complete block here so
     // its actual opacity can breathe rather than merely changing brightness.
-    float cursorWave = 0.5 + 0.5 * sin(
-        iTime * 6.28318530718 / CURSOR_PULSE_SECONDS - 1.57079632679
+    // Cursor movement accompanies each typed character. Drive the wave from
+    // that event age so every keystroke restores a completely solid block,
+    // then resumes the normal full fade-out/fade-in cycle from its peak.
+    float cursorWave = 0.5 + 0.5 * cos(
+        age * 6.28318530718 / CURSOR_PULSE_SECONDS
     );
     cursorWave = cursorWave * cursorWave * (3.0 - 2.0 * cursorWave);
     float cursorOpacity = mix(
