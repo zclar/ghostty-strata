@@ -6,8 +6,9 @@ faint-opacity = 0.53
 
 cursor-color = #ffaa20
 cursor-text = #ea851d
-# Konsole's implicit selection behavior is a true foreground/background flip.
-selection-foreground = #100902
+# Konsole-style full amber inverse with a true-black glyph foreground. The
+# stronger foreground separation keeps letters legible through phosphor glow.
+selection-foreground = #000000
 selection-background = #ea851d
 
 palette = 0=#100902

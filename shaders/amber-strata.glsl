@@ -57,6 +57,32 @@ vec3 luminousPart(vec3 sampleColor) {
     return delta * smoothstep(0.10, 0.30, energy);
 }
 
+float selectionAmberMask(vec3 sampleColor) {
+    // The terminal selection is the theme's saturated amber inverse. Detect
+    // its broad fill without matching normal glyph antialiasing or dark UI.
+    float red = smoothstep(0.42, 0.72, sampleColor.r);
+    float green = smoothstep(0.10, 0.34, sampleColor.g)
+        * (1.0 - smoothstep(0.42, 0.58, sampleColor.g));
+    float lowBlue = 1.0 - smoothstep(0.035, 0.13, sampleColor.b);
+    float warmOrder = smoothstep(0.18, 0.42, sampleColor.r - sampleColor.g);
+    return red * green * lowBlue * warmOrder;
+}
+
+float selectedInkMask(vec2 uv, vec2 px, vec3 sourceColor) {
+    // Two-pixel cardinal samples reach across the inverse glyph stroke. A
+    // black source surrounded by selection amber is protected from bloom;
+    // ordinary dark terminal background has no amber enclosure and is ignored.
+    float around = 0.0;
+    around += selectionAmberMask(texture(iChannel0, uv + vec2( 2.0,  0.0) * px).rgb);
+    around += selectionAmberMask(texture(iChannel0, uv + vec2(-2.0,  0.0) * px).rgb);
+    around += selectionAmberMask(texture(iChannel0, uv + vec2( 0.0,  2.0) * px).rgb);
+    around += selectionAmberMask(texture(iChannel0, uv + vec2( 0.0, -2.0) * px).rgb);
+    around *= 0.25;
+    float luminance = dot(sourceColor, vec3(0.2126, 0.7152, 0.0722));
+    float blackInk = 1.0 - smoothstep(0.012, 0.095, luminance);
+    return blackInk * smoothstep(0.16, 0.56, around);
+}
+
 float tuiSurfaceMask(vec3 sampleColor) {
     float high = max(sampleColor.r, max(sampleColor.g, sampleColor.b));
     float low = min(sampleColor.r, min(sampleColor.g, sampleColor.b));
@@ -197,6 +223,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
 
     color += amberGlow * previous * (1.0 - current) * exp(-age * 9.0)
         * TRAIL_STRENGTH * float(iFocus);
+
+    // Apply inverse-glyph protection after every light pass. This prevents the
+    // large amber selection surface from bleeding back across its black text.
+    float selectedInk = selectedInkMask(uv, px, source.rgb);
+    color = mix(color, vec3(0.0), selectedInk * 0.96);
 
     // Ghostty's shader input is an opaque texture even when window background
     // opacity is configured. Restore translucency only for background pixels;

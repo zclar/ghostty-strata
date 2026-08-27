@@ -9,6 +9,8 @@
 @define-color strata_bright #ffb840;
 @define-color strata_dim #3a2108;
 @define-color strata_panel rgba(22, 12, 3, 0.76);
+@define-color strata_selection #ea851d;
+@define-color strata_selection_text #000000;
 
 window {
   border-radius: 12px;
@@ -1094,6 +1096,6 @@ selection,
 *:selected,
 text selection,
 entry selection {
-  color: @strata_bg;
-  background-color: @strata_text;
+  color: @strata_selection_text;
+  background-color: @strata_selection;
 }
