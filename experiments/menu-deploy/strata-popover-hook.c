@@ -53,6 +53,8 @@ extern void strata_border_renderer_stop(void *popover)
     __attribute__((weak));
 extern gboolean strata_hover_renderer_maybe_attach(void *widget)
     __attribute__((weak));
+extern void strata_hover_renderer_scan_existing(void)
+    __attribute__((weak));
 
 static GType popover_type;
 static GType menu_button_type;
@@ -297,4 +299,6 @@ static void install_hooks(void) {
   installed = 1;
   if (map_signal) add_hook(map_signal, 0, on_map, NULL, NULL);
   if (unmap_signal) add_hook(unmap_signal, 0, on_unmap, NULL, NULL);
+  if (strata_hover_renderer_scan_existing)
+    strata_hover_renderer_scan_existing();
 }

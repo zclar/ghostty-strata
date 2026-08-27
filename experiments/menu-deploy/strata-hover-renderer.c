@@ -31,6 +31,20 @@ struct _StrataHoverClass { GtkWidgetClass parent_class; };
 G_DEFINE_TYPE(StrataHover, strata_hover, GTK_TYPE_WIDGET)
 
 static GQuark hover_quark;
+static GQuark tab_quark;
+
+typedef struct {
+  GtkWidget *tab;
+  GtkLabel *label;
+  char *full_text;
+  gint64 start_time;
+  guint tick_id;
+  guint visible;
+  int old_width_request;
+  int old_height_request;
+  float old_xalign;
+  gboolean hovering;
+} StrataTabReveal;
 
 static const graphene_point_t minimize_points[] = {
   {8, 23}, {12, 23}, {16, 23}, {20, 23}, {24, 23},
@@ -181,6 +195,143 @@ static gboolean ancestor_named(GtkWidget *widget, const char *fragment) {
   return FALSE;
 }
 
+static GtkLabel *find_tab_label(GtkWidget *widget) {
+  if (GTK_IS_LABEL(widget)) return GTK_LABEL(widget);
+  for (GtkWidget *child = gtk_widget_get_first_child(widget); child;
+       child = gtk_widget_get_next_sibling(child)) {
+    GtkLabel *label = find_tab_label(child);
+    if (label) return label;
+  }
+  return NULL;
+}
+
+static void reveal_characters(StrataTabReveal *reveal, guint visible) {
+  const char *text = reveal->full_text ? reveal->full_text : "";
+  glong count = g_utf8_strlen(text, -1);
+  visible = MIN(visible, (guint)MAX(count, 0));
+  if (visible >= (guint)count) {
+    gtk_label_set_text(reveal->label, text);
+  } else {
+    const char *end = g_utf8_offset_to_pointer(text, visible);
+    GString *typed = g_string_new_len(text, end - text);
+    gtk_label_set_text(reveal->label, typed->str);
+    g_string_free(typed, TRUE);
+  }
+  reveal->visible = visible;
+}
+
+static gboolean tab_reveal_tick(GtkWidget *widget, GdkFrameClock *clock,
+                                gpointer data) {
+  (void)widget; (void)clock;
+  StrataTabReveal *reveal = data;
+  if (!reveal->hovering) {
+    reveal->tick_id = 0;
+    return G_SOURCE_REMOVE;
+  }
+  const char *text = reveal->full_text ? reveal->full_text : "";
+  guint count = (guint)MAX(g_utf8_strlen(text, -1), 0);
+  float elapsed = (g_get_monotonic_time() - reveal->start_time) / 1000000.0f;
+  guint visible = MIN(count, (guint)floorf(elapsed / 0.080f));
+  if (visible != reveal->visible) reveal_characters(reveal, visible);
+  if (visible >= count) {
+    reveal->tick_id = 0;
+    return G_SOURCE_REMOVE;
+  }
+  return G_SOURCE_CONTINUE;
+}
+
+static void tab_enter(GtkEventControllerMotion *controller,
+                      double x, double y, gpointer data) {
+  (void)controller; (void)x; (void)y;
+  StrataTabReveal *reveal = data;
+  g_clear_pointer(&reveal->full_text, g_free);
+  reveal->full_text = g_strdup(gtk_label_get_text(reveal->label));
+  gtk_widget_get_size_request(GTK_WIDGET(reveal->label),
+                              &reveal->old_width_request,
+                              &reveal->old_height_request);
+  reveal->old_xalign = gtk_label_get_xalign(reveal->label);
+  gtk_widget_set_size_request(GTK_WIDGET(reveal->label),
+                              MAX(gtk_widget_get_width(GTK_WIDGET(reveal->label)), 1),
+                              reveal->old_height_request);
+  gtk_label_set_xalign(reveal->label, 0.0f);
+  reveal->hovering = TRUE;
+  reveal->start_time = g_get_monotonic_time();
+  reveal_characters(reveal, 0);
+  if (!reveal->tick_id)
+    reveal->tick_id = gtk_widget_add_tick_callback(
+        reveal->tab, tab_reveal_tick, reveal, NULL);
+}
+
+static void tab_leave(GtkEventControllerMotion *controller, gpointer data) {
+  (void)controller;
+  StrataTabReveal *reveal = data;
+  reveal->hovering = FALSE;
+  if (reveal->full_text)
+    gtk_label_set_text(reveal->label, reveal->full_text);
+  gtk_widget_set_size_request(GTK_WIDGET(reveal->label),
+                              reveal->old_width_request,
+                              reveal->old_height_request);
+  gtk_label_set_xalign(reveal->label, reveal->old_xalign);
+  g_clear_pointer(&reveal->full_text, g_free);
+  if (reveal->tick_id) {
+    gtk_widget_remove_tick_callback(reveal->tab, reveal->tick_id);
+    reveal->tick_id = 0;
+  }
+}
+
+static gboolean clear_tab_ignite(gpointer data) {
+  GtkWidget *tab = data;
+  gtk_widget_remove_css_class(tab, "strata-tab-multipoint");
+  g_object_unref(tab);
+  return G_SOURCE_REMOVE;
+}
+
+static void tab_state_changed(GtkWidget *tab, GtkStateFlags previous,
+                              gpointer data) {
+  (void)data;
+  GtkStateFlags selected = GTK_STATE_FLAG_CHECKED | GTK_STATE_FLAG_SELECTED;
+  if ((gtk_widget_get_state_flags(tab) & selected) && !(previous & selected)) {
+    gtk_widget_remove_css_class(tab, "strata-tab-multipoint");
+    /* Tabs have one signature transition regardless of the menu setting:
+     * Multipoint Ignite. Border Patrol and Fluorescent remain menu choices. */
+    gtk_widget_add_css_class(tab, "strata-tab-multipoint");
+    g_timeout_add(940, clear_tab_ignite, g_object_ref(tab));
+  }
+}
+
+static void tab_reveal_free(gpointer data) {
+  StrataTabReveal *reveal = data;
+  if (reveal->tick_id)
+    gtk_widget_remove_tick_callback(reveal->tab, reveal->tick_id);
+  if (reveal->label && reveal->full_text)
+    gtk_label_set_text(reveal->label, reveal->full_text);
+  g_free(reveal->full_text);
+  g_free(reveal);
+}
+
+static gboolean maybe_attach_tab(GtkWidget *widget) {
+  const char *css = gtk_widget_get_css_name(widget);
+  if (!css || strcmp(css, "tab")) return FALSE;
+  if (!tab_quark)
+    tab_quark = g_quark_from_static_string("strata-tab-reveal");
+  if (g_object_get_qdata(G_OBJECT(widget), tab_quark)) return TRUE;
+  GtkLabel *label = find_tab_label(widget);
+  if (!label) return FALSE;
+
+  StrataTabReveal *reveal = g_new0(StrataTabReveal, 1);
+  reveal->tab = widget;
+  reveal->label = label;
+  GtkEventController *motion = gtk_event_controller_motion_new();
+  g_signal_connect(motion, "enter", G_CALLBACK(tab_enter), reveal);
+  g_signal_connect(motion, "leave", G_CALLBACK(tab_leave), reveal);
+  gtk_widget_add_controller(widget, motion);
+  g_signal_connect(widget, "state-flags-changed",
+                   G_CALLBACK(tab_state_changed), reveal);
+  gtk_widget_add_css_class(widget, "strata-native-tab");
+  g_object_set_qdata_full(G_OBJECT(widget), tab_quark, reveal, tab_reveal_free);
+  return TRUE;
+}
+
 static gboolean classify_button(GtkWidget *button, StrataGlyph *glyph) {
   if (gtk_widget_has_css_class(button, "minimize")) { *glyph = STRATA_GLYPH_MINIMIZE; return TRUE; }
   if (gtk_widget_has_css_class(button, "maximize")) { *glyph = STRATA_GLYPH_MAXIMIZE; return TRUE; }
@@ -199,6 +350,7 @@ static gboolean classify_button(GtkWidget *button, StrataGlyph *glyph) {
 
 gboolean strata_hover_renderer_maybe_attach(void *widget_ptr) {
   GtkWidget *button = widget_ptr;
+  if (GTK_IS_WIDGET(button) && maybe_attach_tab(button)) return TRUE;
   if (!GTK_IS_BUTTON(button)) return FALSE;
   if (!hover_quark)
     hover_quark = g_quark_from_static_string("strata-native-hover-renderer");
@@ -228,4 +380,25 @@ gboolean strata_hover_renderer_maybe_attach(void *widget_ptr) {
   gtk_widget_add_css_class(button, "strata-native-hover");
   g_object_set_qdata(G_OBJECT(button), hover_quark, renderer);
   return TRUE;
+}
+
+static void scan_widget_tree(GtkWidget *widget) {
+  strata_hover_renderer_maybe_attach(widget);
+  for (GtkWidget *child = gtk_widget_get_first_child(widget); child;) {
+    GtkWidget *next = gtk_widget_get_next_sibling(child);
+    scan_widget_tree(child);
+    child = next;
+  }
+}
+
+void strata_hover_renderer_scan_existing(void) {
+  GListModel *windows = gtk_window_get_toplevels();
+  guint count = g_list_model_get_n_items(windows);
+  for (guint i = 0; i < count; i++) {
+    GtkWindow *window = g_list_model_get_item(windows, i);
+    if (window) {
+      scan_widget_tree(GTK_WIDGET(window));
+      g_object_unref(window);
+    }
+  }
 }

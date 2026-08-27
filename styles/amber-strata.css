@@ -75,7 +75,7 @@ tabbox tab {
 tabbar tab label,
 tabbox tab label {
   color: inherit;
-  font-family: "Px VGA SquarePx";
+  font-family: "Strata Square";
   font-size: 18px;
   font-weight: 400;
   letter-spacing: 0.55px;
@@ -149,6 +149,56 @@ tabbar tab button:hover {
   background-color: alpha(@strata_text, 0.11);
   border-color: alpha(@strata_text, 0.32);
   box-shadow: none;
+}
+
+@keyframes strata-tab-border-multipoint {
+  0% {
+    border-color: transparent;
+    background-image:
+      linear-gradient(rgba(43, 24, 6, 0.92), rgba(43, 24, 6, 0.92)),
+      conic-gradient(
+        from -90deg,
+        @strata_bright 0deg 0deg, transparent 0deg 82deg,
+        @strata_bright 82deg 82deg, transparent 82deg 174deg,
+        @strata_bright 174deg 174deg, transparent 174deg 266deg,
+        @strata_bright 266deg 266deg, transparent 266deg 360deg
+      );
+  }
+  48% {
+    border-color: transparent;
+    background-image:
+      linear-gradient(rgba(43, 24, 6, 0.92), rgba(43, 24, 6, 0.92)),
+      conic-gradient(
+        from -90deg,
+        @strata_bright 0deg 45deg, transparent 45deg 82deg,
+        @strata_bright 82deg 132deg, transparent 132deg 174deg,
+        @strata_bright 174deg 222deg, transparent 222deg 266deg,
+        @strata_bright 266deg 318deg, transparent 318deg 360deg
+      );
+  }
+  100% {
+    border-color: transparent;
+    background-image:
+      linear-gradient(rgba(43, 24, 6, 0.92), rgba(43, 24, 6, 0.92)),
+      conic-gradient(
+        @strata_bright 0deg,
+        @strata_bright 360deg,
+        transparent 360deg
+      );
+  }
+}
+
+tabbar tab.strata-tab-multipoint,
+tabbox tab.strata-tab-multipoint {
+  background-origin: border-box, border-box;
+  background-clip: padding-box, border-box;
+  background-size: 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+tabbar tab.strata-tab-multipoint,
+tabbox tab.strata-tab-multipoint {
+  animation: strata-tab-border-multipoint 900ms cubic-bezier(0.35, 0, 0.20, 1) 1 both;
 }
 
 button {
