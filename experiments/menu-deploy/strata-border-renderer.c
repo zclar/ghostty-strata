@@ -278,6 +278,17 @@ void strata_border_renderer_stop_inline(void *widget_ptr) {
   gtk_widget_queue_draw(GTK_WIDGET(self));
 }
 
+void strata_border_renderer_detach_inline(void *widget_ptr) {
+  if (!renderer_quark) return;
+  StrataBorder *self =
+      g_object_get_qdata(G_OBJECT(widget_ptr), renderer_quark);
+  if (!self) return;
+  strata_border_renderer_stop_inline(widget_ptr);
+  g_object_set_qdata(G_OBJECT(widget_ptr), renderer_quark, NULL);
+  if (gtk_widget_get_parent(GTK_WIDGET(self)) == GTK_WIDGET(widget_ptr))
+    gtk_widget_unparent(GTK_WIDGET(self));
+}
+
 static GtkWidget *find_first_stack(GtkWidget *widget) {
   if (GTK_IS_STACK(widget)) return widget;
   for (GtkWidget *child = gtk_widget_get_first_child(widget); child;

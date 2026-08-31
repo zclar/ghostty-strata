@@ -10,6 +10,8 @@ extern void strata_border_renderer_start_inline(void *widget)
     __attribute__((weak));
 extern void strata_border_renderer_stop_inline(void *widget)
     __attribute__((weak));
+extern void strata_border_renderer_detach_inline(void *widget)
+    __attribute__((weak));
 
 typedef enum {
   STRATA_GLYPH_MINIMIZE,
@@ -41,7 +43,7 @@ G_DEFINE_TYPE(StrataHover, strata_hover, GTK_TYPE_WIDGET)
 static GQuark hover_quark;
 static GQuark tab_quark;
 static GQuark command_row_quark;
-static GQuark palette_restart_quark;
+static GQuark overview_restart_quark;
 
 typedef struct {
   GtkWidget *tab;
@@ -341,13 +343,18 @@ static void tab_reveal_free(gpointer data) {
     gtk_widget_remove_tick_callback(reveal->tab, reveal->tick_id);
   if (reveal->label && reveal->full_text)
     gtk_label_set_text(reveal->label, reveal->full_text);
+  if (reveal->tab &&
+      gtk_widget_has_css_class(reveal->tab, "strata-native-command-border") &&
+      strata_border_renderer_detach_inline)
+    strata_border_renderer_detach_inline(reveal->tab);
   g_free(reveal->full_text);
   g_free(reveal);
 }
 
 static gboolean maybe_attach_tab(GtkWidget *widget) {
   const char *css = gtk_widget_get_css_name(widget);
-  if (!css || strcmp(css, "tab")) return FALSE;
+  gboolean overview_thumbnail = css && !strcmp(css, "tabthumbnail");
+  if (!css || (strcmp(css, "tab") && !overview_thumbnail)) return FALSE;
   if (!tab_quark)
     tab_quark = g_quark_from_static_string("strata-tab-reveal");
   if (g_object_get_qdata(G_OBJECT(widget), tab_quark)) return TRUE;
@@ -357,18 +364,23 @@ static gboolean maybe_attach_tab(GtkWidget *widget) {
   StrataTabReveal *reveal = g_new0(StrataTabReveal, 1);
   reveal->tab = widget;
   reveal->label = label;
-  reveal->character_interval = 0.080f;
-  reveal->pin_width = TRUE;
+  reveal->character_interval = overview_thumbnail ? 0.055f : 0.080f;
+  reveal->pin_width = !overview_thumbnail;
+  reveal->pin_natural_width = overview_thumbnail;
   GtkEventController *motion = gtk_event_controller_motion_new();
   g_signal_connect(motion, "enter", G_CALLBACK(tab_enter), reveal);
   g_signal_connect(motion, "leave", G_CALLBACK(tab_leave), reveal);
   gtk_widget_add_controller(widget, motion);
-  g_signal_connect(widget, "state-flags-changed",
-                   G_CALLBACK(tab_state_changed), reveal);
-  gtk_widget_add_css_class(widget, "strata-native-tab");
-  if (gtk_widget_get_state_flags(widget) &
-      (GTK_STATE_FLAG_CHECKED | GTK_STATE_FLAG_SELECTED))
-    gtk_widget_add_css_class(widget, "strata-tab-multipoint");
+  if (overview_thumbnail) {
+    gtk_widget_add_css_class(widget, "strata-native-overview-tab");
+  } else {
+    g_signal_connect(widget, "state-flags-changed",
+                     G_CALLBACK(tab_state_changed), reveal);
+    gtk_widget_add_css_class(widget, "strata-native-tab");
+    if (gtk_widget_get_state_flags(widget) &
+        (GTK_STATE_FLAG_CHECKED | GTK_STATE_FLAG_SELECTED))
+      gtk_widget_add_css_class(widget, "strata-tab-multipoint");
+  }
   g_object_set_qdata_full(G_OBJECT(widget), tab_quark, reveal, tab_reveal_free);
   return TRUE;
 }
@@ -436,31 +448,24 @@ static gboolean maybe_attach_command_row(GtkWidget *widget) {
   return TRUE;
 }
 
-static gboolean restart_command_palette(gpointer data) {
-  GtkWidget *dialog = data;
-  gtk_widget_add_css_class(dialog, "strata-command-palette-open");
-  g_object_set_qdata(G_OBJECT(dialog), palette_restart_quark, NULL);
+static gboolean restart_tab_overview(gpointer data) {
+  GtkWidget *overview = data;
+  gtk_widget_add_css_class(overview, "strata-overview-open");
+  g_object_set_qdata(G_OBJECT(overview), overview_restart_quark, NULL);
   return G_SOURCE_REMOVE;
 }
 
-static void maybe_restart_command_palette(GtkWidget *widget) {
-  if (!gtk_widget_has_css_class(widget, "command-palette-search")) return;
-
-  GtkWidget *dialog = widget;
-  while (dialog && strcmp(gtk_widget_get_css_name(dialog), "dialog"))
-    dialog = gtk_widget_get_parent(dialog);
-  if (!dialog) return;
-
-  if (!palette_restart_quark)
-    palette_restart_quark =
-        g_quark_from_static_string("strata-command-palette-restart");
-  if (g_object_get_qdata(G_OBJECT(dialog), palette_restart_quark)) return;
-
-  gtk_widget_remove_css_class(dialog, "strata-command-palette-open");
-  g_object_set_qdata(G_OBJECT(dialog), palette_restart_quark,
+static void maybe_restart_tab_overview(GtkWidget *widget) {
+  if (!gtk_widget_has_css_class(widget, "overview")) return;
+  if (!overview_restart_quark)
+    overview_restart_quark =
+        g_quark_from_static_string("strata-tab-overview-restart");
+  if (g_object_get_qdata(G_OBJECT(widget), overview_restart_quark)) return;
+  gtk_widget_remove_css_class(widget, "strata-overview-open");
+  g_object_set_qdata(G_OBJECT(widget), overview_restart_quark,
                      GINT_TO_POINTER(1));
-  g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, restart_command_palette,
-                  g_object_ref(dialog), g_object_unref);
+  g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, restart_tab_overview,
+                  g_object_ref(widget), g_object_unref);
 }
 
 static gboolean classify_button(GtkWidget *button, StrataGlyph *glyph) {
@@ -476,12 +481,16 @@ static gboolean classify_button(GtkWidget *button, StrataGlyph *glyph) {
     *glyph = STRATA_GLYPH_TABS;
     return TRUE;
   }
+  if (ancestor_named(button, "TabThumbnail")) {
+    *glyph = STRATA_GLYPH_CLOSE;
+    return TRUE;
+  }
   return FALSE;
 }
 
 gboolean strata_hover_renderer_maybe_attach(void *widget_ptr) {
   GtkWidget *button = widget_ptr;
-  if (GTK_IS_WIDGET(button)) maybe_restart_command_palette(button);
+  if (GTK_IS_WIDGET(button)) maybe_restart_tab_overview(button);
   if (GTK_IS_WIDGET(button) && maybe_attach_command_row(button)) return TRUE;
   if (GTK_IS_WIDGET(button) && maybe_attach_tab(button)) return TRUE;
   if (!GTK_IS_BUTTON(button)) return FALSE;
@@ -506,7 +515,8 @@ gboolean strata_hover_renderer_maybe_attach(void *widget_ptr) {
   renderer->glyph = glyph;
   for (GtkWidget *parent = gtk_widget_get_parent(button); parent;
        parent = gtk_widget_get_parent(parent)) {
-    if (!strcmp(gtk_widget_get_css_name(parent), "dialog")) {
+    if (!strcmp(gtk_widget_get_css_name(parent), "dialog") ||
+        strstr(G_OBJECT_TYPE_NAME(parent), "TabThumbnail")) {
       renderer->center_glyph = TRUE;
       break;
     }
