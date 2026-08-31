@@ -21,6 +21,9 @@ struct _StrataBorder {
   gint64 start_time;
   guint tick_id;
   StrataBorderMode mode;
+  float start_delay;
+  float corner_radius;
+  gboolean inline_renderer;
   gboolean running;
 };
 
@@ -85,7 +88,7 @@ static void rebuild_path(StrataBorder *self, const graphene_rect_t *bounds) {
 
   self->cached_bounds = *bounds;
   GskRoundedRect rounded;
-  gsk_rounded_rect_init_from_rect(&rounded, bounds, 12.0f);
+  gsk_rounded_rect_init_from_rect(&rounded, bounds, self->corner_radius);
   GskPathBuilder *builder = gsk_path_builder_new();
   gsk_path_builder_add_rounded_rect(builder, &rounded);
   self->path = gsk_path_builder_free_to_path(builder);
@@ -94,7 +97,8 @@ static void rebuild_path(StrataBorder *self, const graphene_rect_t *bounds) {
 
 static void strata_border_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
   StrataBorder *self = (StrataBorder *)widget;
-  if (!self->target || !gtk_widget_get_mapped(self->target)) return;
+  if (!self->running || !self->target ||
+      !gtk_widget_get_mapped(self->target)) return;
 
   graphene_rect_t bounds;
   if (!gtk_widget_compute_bounds(self->target, widget, &bounds)) return;
@@ -107,14 +111,14 @@ static void strata_border_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
 
   gint64 now = g_get_monotonic_time();
   float elapsed = (now - self->start_time) / 1000000.0f;
-  if (elapsed < 0.69f) return;
+  if (elapsed < self->start_delay) return;
 
   GdkRGBA amber = {0.949, 0.604, 0.141, 1.0};
   gtk_widget_get_color(self->target, &amber);
   GskStroke *stroke = gsk_stroke_new(2.0f);
 
   if (self->mode == STRATA_BORDER_PATROL) {
-    float progress = ease_in_out((elapsed - 0.69f) / 0.52f);
+    float progress = ease_in_out((elapsed - self->start_delay) / 0.52f);
     if (progress < 0.999f) {
       GskPathPoint start, end;
       float length = gsk_path_measure_get_length(self->measure);
@@ -129,7 +133,7 @@ static void strata_border_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
       gtk_snapshot_append_stroke(snapshot, self->path, stroke, &amber);
     }
   } else if (self->mode == STRATA_BORDER_FLUORESCENT) {
-    float progress = CLAMP((elapsed - 0.69f) / 0.76f, 0.0f, 1.0f);
+    float progress = CLAMP((elapsed - self->start_delay) / 0.76f, 0.0f, 1.0f);
     float level = fluorescent_level(progress);
     if (progress > 0.86f)
       level += (1.0f - level) * ((progress - 0.86f) / 0.14f);
@@ -143,9 +147,22 @@ static void strata_border_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
       gtk_snapshot_append_stroke(snapshot, self->path, stroke, &amber);
     }
   } else {
-    float progress = CLAMP((elapsed - 0.69f) / 0.90f, 0.0f, 1.0f);
+    float progress = CLAMP((elapsed - self->start_delay) / 0.90f, 0.0f, 1.0f);
+    if (progress >= 0.999f) {
+      GdkRGBA glow = amber;
+      glow.alpha = 0.20f;
+      GskStroke *glow_stroke = gsk_stroke_new(6.0f);
+      gtk_snapshot_append_stroke(snapshot, self->path, glow_stroke, &glow);
+      gsk_stroke_free(glow_stroke);
+      gtk_snapshot_append_stroke(snapshot, self->path, stroke, &amber);
+      gsk_stroke_free(stroke);
+      return;
+    }
     float length = gsk_path_measure_get_length(self->measure);
-    const guint segment_count = 24;
+    /* Compact rows expose segment boundaries more readily than full menus.
+     * Supersample the identical ignition field without changing its timing,
+     * seeds, stroke, or glow. */
+    const guint segment_count = self->inline_renderer ? 192 : 24;
     for (guint i = 0; i < segment_count; i++) {
       float level = multipoint_level(progress,
                                      (i + 0.5f) / segment_count);
@@ -154,7 +171,10 @@ static void strata_border_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
       if (level <= 0.01f) continue;
 
       GskPathPoint start, end;
-      float overlap = length * 0.0025f;
+      /* Butt-ended GSK strokes can expose subpixel cracks on compact paths.
+       * A fixed subpixel join closes them without the bright accumulation
+       * caused by the menu renderer's intentionally wider overlap. */
+      float overlap = self->inline_renderer ? 0.35f : length * 0.0025f;
       float from = MAX(0.0f, length * i / segment_count - overlap);
       float to = MIN(length, length * (i + 1) / segment_count + overlap);
       gsk_path_measure_get_point(self->measure, from, &start);
@@ -206,11 +226,56 @@ static void strata_border_class_init(StrataBorderClass *klass) {
 }
 
 static void strata_border_init(StrataBorder *self) {
+  self->start_delay = 0.69f;
+  self->corner_radius = 12.0f;
   gtk_widget_set_can_target(GTK_WIDGET(self), FALSE);
   gtk_widget_set_hexpand(GTK_WIDGET(self), TRUE);
   gtk_widget_set_vexpand(GTK_WIDGET(self), TRUE);
   gtk_widget_set_halign(GTK_WIDGET(self), GTK_ALIGN_FILL);
   gtk_widget_set_valign(GTK_WIDGET(self), GTK_ALIGN_FILL);
+}
+
+gboolean strata_border_renderer_attach_inline(void *widget_ptr) {
+  GtkWidget *widget = GTK_WIDGET(widget_ptr);
+  if (!renderer_quark)
+    renderer_quark = g_quark_from_static_string("strata-native-border-renderer");
+  if (g_object_get_qdata(G_OBJECT(widget), renderer_quark)) return TRUE;
+
+  StrataBorder *renderer = g_object_new(strata_border_get_type(), NULL);
+  renderer->target = widget;
+  renderer->start_delay = 0.0f;
+  renderer->corner_radius = 11.0f;
+  renderer->inline_renderer = TRUE;
+  gtk_widget_set_parent(GTK_WIDGET(renderer), widget);
+  g_object_set_qdata(G_OBJECT(widget), renderer_quark, renderer);
+  return TRUE;
+}
+
+void strata_border_renderer_start_inline(void *widget_ptr) {
+  if (!renderer_quark) return;
+  StrataBorder *self =
+      g_object_get_qdata(G_OBJECT(widget_ptr), renderer_quark);
+  if (!self) return;
+  self->mode = STRATA_BORDER_MULTIPOINT;
+  self->start_time = g_get_monotonic_time();
+  self->running = TRUE;
+  if (!self->tick_id)
+    self->tick_id = gtk_widget_add_tick_callback(GTK_WIDGET(self), border_tick,
+                                                 NULL, NULL);
+  gtk_widget_queue_draw(GTK_WIDGET(self));
+}
+
+void strata_border_renderer_stop_inline(void *widget_ptr) {
+  if (!renderer_quark) return;
+  StrataBorder *self =
+      g_object_get_qdata(G_OBJECT(widget_ptr), renderer_quark);
+  if (!self) return;
+  self->running = FALSE;
+  if (self->tick_id) {
+    gtk_widget_remove_tick_callback(GTK_WIDGET(self), self->tick_id);
+    self->tick_id = 0;
+  }
+  gtk_widget_queue_draw(GTK_WIDGET(self));
 }
 
 static GtkWidget *find_first_stack(GtkWidget *widget) {

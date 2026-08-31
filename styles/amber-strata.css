@@ -1161,6 +1161,254 @@ tooltip.background {
   border: 1px solid @strata_border;
 }
 
+/* Secondary workspaces ---------------------------------------------------
+ * Ghostty's tab overview and command palette are native libadwaita
+ * surfaces. Keep their selectors scoped to stable public CSS nodes/classes
+ * so upgrades do not depend on Ghostty's private widget hierarchy. */
+taboverview > .overview {
+  color: @strata_text;
+  background-color: @strata_bg;
+  background-image:
+    linear-gradient(to bottom, alpha(@strata_bright, 0.045), transparent 72px),
+    repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent 23px,
+      alpha(@strata_text, 0.025) 23px,
+      alpha(@strata_text, 0.025) 24px
+    );
+}
+
+taboverview > .overview headerbar,
+taboverview > .overview searchbar {
+  color: @strata_bright;
+  background-color: alpha(@strata_panel, 0.92);
+  border-bottom: 1px solid alpha(@strata_text, 0.42);
+  box-shadow: inset 0 -2px alpha(@strata_bg, 0.82);
+}
+
+taboverview > .overview tabthumbnail {
+  color: @strata_muted;
+  border-radius: 16px;
+}
+
+taboverview > .overview tabthumbnail .card {
+  color: @strata_text;
+  background-color: alpha(@strata_surface, 0.88);
+  border: 1px solid alpha(@strata_border, 0.82);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px alpha(@strata_bright, 0.05),
+    0 7px 18px alpha(@strata_bg, 0.62);
+  transition: 160ms ease-out;
+}
+
+taboverview > .overview tabthumbnail:hover .card,
+taboverview > .overview tabgridchild:selected tabthumbnail .card {
+  color: @strata_bright;
+  background-color: alpha(@strata_surface_hover, 0.94);
+  border-color: @strata_text;
+  box-shadow:
+    inset 0 0 0 1px alpha(@strata_bright, 0.16),
+    0 0 12px alpha(@strata_text, 0.14),
+    0 8px 20px alpha(@strata_bg, 0.68);
+}
+
+taboverview > .overview tabthumbnail .card picture {
+  border-radius: 11px;
+  outline: 1px solid alpha(@strata_text, 0.30);
+  outline-offset: -1px;
+}
+
+taboverview > .overview tabthumbnail label {
+  font-family: "Strata Square";
+  font-size: 16px;
+  letter-spacing: 0.45px;
+}
+
+taboverview > .overview .new-tab-button {
+  color: @strata_bright;
+  background-color: @strata_surface_hover;
+  border: 1px solid @strata_text;
+  box-shadow: 0 0 10px alpha(@strata_text, 0.12);
+}
+
+/* AdwDialog sheet used by Ghostty's command palette. */
+dialog-host > dialog.background sheet {
+  color: @strata_text;
+  background-color: rgba(22, 12, 3, 0.96);
+  border: 1px solid @strata_border;
+  border-radius: 16px;
+  transform-origin: 50% 0%;
+  box-shadow:
+    inset 0 1px alpha(@strata_bright, 0.10),
+    0 16px 42px alpha(@strata_bg, 0.82);
+}
+
+dialog-host > dialog.background.strata-command-palette-open sheet {
+  animation: strata-command-palette-open 620ms cubic-bezier(0.22, 0.78, 0.20, 1) 1 both;
+}
+
+dialog-host > dialog.background.strata-command-palette-open sheet headerbar,
+dialog-host > dialog.background.strata-command-palette-open sheet scrolledwindow {
+  animation: strata-command-content-arrive 300ms ease-out 350ms 1 both;
+}
+
+@keyframes strata-command-palette-open {
+  0% {
+    opacity: 0.96;
+    transform: translate(0, -8px) scale(0.006, 0.04);
+    background-color: @strata_bright;
+    border-color: @strata_bright;
+    box-shadow: 0 0 14px alpha(@strata_bright, 0.42);
+  }
+  34% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.006, 1);
+    background-color: @strata_bright;
+    border-color: @strata_bright;
+    box-shadow: 0 0 18px alpha(@strata_bright, 0.50);
+  }
+  72% {
+    transform: translate(0, 0) scale(1, 1);
+    background-color: rgba(22, 12, 3, 0.96);
+    border-color: @strata_text;
+    box-shadow:
+      inset 0 1px alpha(@strata_bright, 0.14),
+      0 12px 34px alpha(@strata_bg, 0.76);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    background-color: rgba(22, 12, 3, 0.96);
+    border-color: @strata_border;
+    box-shadow:
+      inset 0 1px alpha(@strata_bright, 0.10),
+      0 16px 42px alpha(@strata_bg, 0.82);
+  }
+}
+
+@keyframes strata-command-content-arrive {
+  0% {
+    opacity: 0;
+    transform: translate(0, -4px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+dialog .command-palette-search {
+  min-height: 38px;
+  margin: 5px 8px 7px;
+  padding: 0 12px;
+  color: @strata_bright;
+  background-color: alpha(@strata_bg, 0.88);
+  border: 2px solid @strata_text;
+  border-radius: 999px;
+  font-family: "Terminus (TTF)";
+  font-size: 16px;
+  font-weight: 700;
+  outline: none;
+  box-shadow: 0 0 8px alpha(@strata_text, 0.10);
+}
+
+dialog .command-palette-search:focus,
+dialog .command-palette-search:focus-within {
+  border-color: @strata_bright;
+  box-shadow:
+    0 0 0 2px alpha(@strata_text, 0.16),
+    0 0 10px alpha(@strata_bright, 0.12);
+}
+
+dialog listview.rich-list {
+  color: @strata_text;
+  background-color: @strata_bg;
+}
+
+dialog listview.rich-list > row {
+  min-height: 48px;
+  margin: 2px 8px;
+  padding: 7px 10px 6px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background-color: alpha(@strata_surface, 0.70);
+  transition: 120ms ease-out;
+}
+
+dialog listview.rich-list > row:hover {
+  color: @strata_bright;
+  background-color: alpha(@strata_surface_hover, 0.72);
+  border-color: alpha(@strata_text, 0.38);
+  box-shadow:
+    inset 0 0 0 1px alpha(@strata_bright, 0.10),
+    0 0 9px alpha(@strata_text, 0.07);
+}
+
+dialog listview.rich-list > row:selected {
+  color: @strata_bright;
+  background-color: @strata_surface_hover;
+  border-color: transparent;
+  box-shadow: none;
+  background-image: none;
+}
+
+dialog listview.rich-list label.title {
+  min-height: 22px;
+  padding: 3px 0 1px;
+  font-family: "Terminus (TTF)";
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+}
+
+dialog listview.rich-list label.subtitle,
+dialog listview.rich-list shortcutlabel {
+  color: @strata_muted;
+  font-family: "DM Mono";
+  font-size: 12px;
+}
+
+dialog listview.rich-list > row:selected label.subtitle,
+dialog listview.rich-list > row:selected shortcutlabel {
+  color: @strata_muted;
+}
+
+/* The terminal inspector's chrome is GTK; its ImGui diagnostic canvas keeps
+ * its semantic debug colors while receiving a matching amber backdrop. */
+window.inspector,
+window.inspector .inspector {
+  color: @strata_text;
+  background-color: @strata_bg;
+}
+
+window.inspector headerbar {
+  color: @strata_bright;
+  background-color: @strata_panel;
+  border-bottom: 1px solid @strata_text;
+}
+
+window.inspector windowtitle,
+window.inspector windowtitle label {
+  color: @strata_bright;
+  font-family: "Strata Square";
+  letter-spacing: 0.8px;
+}
+
+/* A native hover renderer owns these buttons for the complete hover frame.
+ * Suppress the CSS fallback immediately on :hover so its static/animated
+ * dots cannot briefly paint beneath the GSK glyph or return while a menu is
+ * checked open. The non-hover glyph remains the portable CSS version. */
+windowcontrols button.strata-native-hover:hover,
+tabbar > button.strata-native-hover:hover,
+tabbar menubutton > button.strata-native-hover:hover,
+tabbar splitbutton > button.strata-native-hover:hover,
+tabbar splitbutton > menubutton > button.strata-native-hover:hover {
+  animation: none;
+  background-image: none;
+}
+
 /* Modern overlay surfaces used by split resizing, tab overview, and toasts. */
 overlay > revealer,
 toast,
