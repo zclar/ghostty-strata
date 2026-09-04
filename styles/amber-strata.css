@@ -16,6 +16,22 @@ window {
   border-radius: 12px;
 }
 
+/* A screen-filling surface must reach the physical display corners. GTK adds
+ * these state classes to the toplevel; keeping the floating-window radius in
+ * fullscreen/maximized mode exposes dark wedges at the upper corners. */
+window.maximized,
+window.fullscreen {
+  border-radius: 0;
+}
+
+window.maximized > headerbar,
+window.maximized > .titlebar,
+window.fullscreen > headerbar,
+window.fullscreen > .titlebar {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 headerbar,
 .titlebar,
 tabbar,
