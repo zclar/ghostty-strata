@@ -105,6 +105,11 @@ The installer updates the regular **Ghostty** launcher to build and preload the
 small GTK menu-animation companion before Ghostty starts, so every new window
 shares the complete interface treatment.
 
+The companion uses GTK's frame clock and GSK render nodes for animated glyphs
+and borders, including the tab-overview Multipoint Ignite perimeter. Animation
+callbacks stop after their final frame instead of redrawing while idle. The tab
+overview also gains a themed, accessible Back control in its native header.
+
 To update:
 
 ```bash

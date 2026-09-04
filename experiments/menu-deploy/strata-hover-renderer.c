@@ -12,6 +12,10 @@ extern void strata_border_renderer_stop_inline(void *widget)
     __attribute__((weak));
 extern void strata_border_renderer_detach_inline(void *widget)
     __attribute__((weak));
+extern void adw_header_bar_pack_start(void *header_bar, GtkWidget *child)
+    __attribute__((weak));
+extern void adw_tab_overview_set_open(void *overview, gboolean open)
+    __attribute__((weak));
 
 typedef enum {
   STRATA_GLYPH_MINIMIZE,
@@ -21,6 +25,7 @@ typedef enum {
   STRATA_GLYPH_MENU,
   STRATA_GLYPH_NEW_TAB,
   STRATA_GLYPH_SPLIT,
+  STRATA_GLYPH_BACK,
 } StrataGlyph;
 
 typedef struct _StrataHover StrataHover;
@@ -44,9 +49,11 @@ static GQuark hover_quark;
 static GQuark tab_quark;
 static GQuark command_row_quark;
 static GQuark overview_restart_quark;
+static GQuark overview_back_quark;
 
 typedef struct {
   GtkWidget *tab;
+  GtkWidget *border_target;
   GtkLabel *label;
   char *full_text;
   gint64 start_time;
@@ -58,6 +65,7 @@ typedef struct {
   float character_interval;
   gboolean pin_width;
   gboolean pin_natural_width;
+  gboolean border_on_hover;
   gboolean hovering;
 } StrataTabReveal;
 
@@ -87,6 +95,10 @@ static const graphene_point_t new_tab_points[] = {
 static const graphene_point_t split_points[] = {
   {10, 18}, {22, 18}, {13, 23}, {19, 23}, {16, 28},
 };
+static const graphene_point_t back_points[] = {
+  {12, 17}, {9, 20}, {6, 23}, {9, 26}, {12, 29},
+  {12, 23}, {16, 23}, {20, 23}, {24, 23},
+};
 
 static void glyph_points(StrataGlyph glyph, const graphene_point_t **points,
                          guint *count) {
@@ -98,6 +110,7 @@ static void glyph_points(StrataGlyph glyph, const graphene_point_t **points,
     case STRATA_GLYPH_MENU: *points = menu_points; *count = G_N_ELEMENTS(menu_points); break;
     case STRATA_GLYPH_NEW_TAB: *points = new_tab_points; *count = G_N_ELEMENTS(new_tab_points); break;
     case STRATA_GLYPH_SPLIT: *points = split_points; *count = G_N_ELEMENTS(split_points); break;
+    case STRATA_GLYPH_BACK: *points = back_points; *count = G_N_ELEMENTS(back_points); break;
   }
 }
 
@@ -107,9 +120,22 @@ static float ease_out(float value) {
   return 1.0f - inverse * inverse * inverse;
 }
 
+static gboolean ancestor_has_css_class(GtkWidget *widget,
+                                       const char *css_class) {
+  for (GtkWidget *parent = gtk_widget_get_parent(widget); parent;
+       parent = gtk_widget_get_parent(parent)) {
+    if (gtk_widget_has_css_class(parent, css_class)) return TRUE;
+  }
+  return FALSE;
+}
+
 static void strata_hover_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
   StrataHover *self = (StrataHover *)widget;
   if (!self->hovering || !self->button) return;
+  /* Once a popover is open, its persistent CSS state owns the button. This
+   * avoids switching from an in-progress GSK hover frame to the open-state
+   * glyph when the pointer leaves the menu or split control. */
+  if (ancestor_has_css_class(self->button, "strata-menu-open")) return;
 
   graphene_rect_t bounds;
   if (!gtk_widget_compute_bounds(self->button, widget, &bounds)) return;
@@ -156,6 +182,10 @@ static gboolean hover_tick(GtkWidget *widget, GdkFrameClock *clock,
   StrataHover *self = (StrataHover *)widget;
   if (!self->hovering) return G_SOURCE_REMOVE;
   gtk_widget_queue_draw(widget);
+  if (g_get_monotonic_time() - self->start_time >= 400000) {
+    self->tick_id = 0;
+    return G_SOURCE_REMOVE;
+  }
   return G_SOURCE_CONTINUE;
 }
 
@@ -298,6 +328,10 @@ static void tab_enter(GtkEventControllerMotion *controller,
   gtk_label_set_xalign(reveal->label, 0.0f);
   reveal->hovering = TRUE;
   reveal->start_time = g_get_monotonic_time();
+  if (reveal->border_on_hover && strata_border_renderer_start_inline) {
+    gtk_widget_add_css_class(reveal->border_target, "strata-border-igniting");
+    strata_border_renderer_start_inline(reveal->border_target);
+  }
   reveal_characters(reveal, 0);
   if (!reveal->tick_id)
     reveal->tick_id = gtk_widget_add_tick_callback(
@@ -308,6 +342,11 @@ static void tab_leave(GtkEventControllerMotion *controller, gpointer data) {
   (void)controller;
   StrataTabReveal *reveal = data;
   reveal->hovering = FALSE;
+  if (reveal->border_on_hover && strata_border_renderer_stop_inline) {
+    strata_border_renderer_stop_inline(reveal->border_target);
+    gtk_widget_remove_css_class(reveal->border_target,
+                                "strata-border-igniting");
+  }
   if (reveal->full_text)
     gtk_label_set_text(reveal->label, reveal->full_text);
   gtk_widget_set_size_request(GTK_WIDGET(reveal->label),
@@ -343,10 +382,13 @@ static void tab_reveal_free(gpointer data) {
     gtk_widget_remove_tick_callback(reveal->tab, reveal->tick_id);
   if (reveal->label && reveal->full_text)
     gtk_label_set_text(reveal->label, reveal->full_text);
-  if (reveal->tab &&
-      gtk_widget_has_css_class(reveal->tab, "strata-native-command-border") &&
-      strata_border_renderer_detach_inline)
-    strata_border_renderer_detach_inline(reveal->tab);
+  if (reveal->tab && strata_border_renderer_detach_inline) {
+    if (reveal->border_on_hover && reveal->border_target)
+      strata_border_renderer_detach_inline(reveal->border_target);
+    else if (gtk_widget_has_css_class(reveal->tab,
+                                      "strata-native-command-border"))
+      strata_border_renderer_detach_inline(reveal->tab);
+  }
   g_free(reveal->full_text);
   g_free(reveal);
 }
@@ -373,6 +415,21 @@ static gboolean maybe_attach_tab(GtkWidget *widget) {
   gtk_widget_add_controller(widget, motion);
   if (overview_thumbnail) {
     gtk_widget_add_css_class(widget, "strata-native-overview-tab");
+    GQueue queue = G_QUEUE_INIT;
+    g_queue_push_tail(&queue, widget);
+    while (!g_queue_is_empty(&queue) && !reveal->border_target) {
+      GtkWidget *candidate = g_queue_pop_head(&queue);
+      if (candidate != widget && gtk_widget_has_css_class(candidate, "card")) {
+        reveal->border_target = candidate;
+        break;
+      }
+      for (GtkWidget *child = gtk_widget_get_first_child(candidate); child;
+           child = gtk_widget_get_next_sibling(child))
+        g_queue_push_tail(&queue, child);
+    }
+    if (reveal->border_target && strata_border_renderer_attach_inline &&
+        strata_border_renderer_attach_inline(reveal->border_target))
+      reveal->border_on_hover = TRUE;
   } else {
     g_signal_connect(widget, "state-flags-changed",
                      G_CALLBACK(tab_state_changed), reveal);
@@ -455,8 +512,52 @@ static gboolean restart_tab_overview(gpointer data) {
   return G_SOURCE_REMOVE;
 }
 
+static GtkWidget *find_css_node(GtkWidget *widget, const char *css_name) {
+  if (!strcmp(gtk_widget_get_css_name(widget), css_name)) return widget;
+  for (GtkWidget *child = gtk_widget_get_first_child(widget); child;
+       child = gtk_widget_get_next_sibling(child)) {
+    GtkWidget *found = find_css_node(child, css_name);
+    if (found) return found;
+  }
+  return NULL;
+}
+
+static void overview_back_clicked(GtkButton *button, gpointer data) {
+  (void)button;
+  if (adw_tab_overview_set_open)
+    adw_tab_overview_set_open(data, FALSE);
+  else
+    g_object_set(G_OBJECT(data), "open", FALSE, NULL);
+}
+
+static void ensure_overview_back_button(GtkWidget *overview_surface) {
+  GtkWidget *owner = overview_surface;
+  while (owner && !strstr(G_OBJECT_TYPE_NAME(owner), "TabOverview"))
+    owner = gtk_widget_get_parent(owner);
+  if (!owner) return;
+
+  if (!overview_back_quark)
+    overview_back_quark =
+        g_quark_from_static_string("strata-tab-overview-back-button");
+  if (g_object_get_qdata(G_OBJECT(owner), overview_back_quark)) return;
+
+  GtkWidget *header = find_css_node(overview_surface, "headerbar");
+  if (!header || !adw_header_bar_pack_start) return;
+  GtkWidget *back = gtk_button_new_from_icon_name("go-previous-symbolic");
+  gtk_widget_add_css_class(back, "strata-overview-back");
+  gtk_widget_set_tooltip_text(back, "Back to terminal");
+  gtk_accessible_update_property(GTK_ACCESSIBLE(back),
+                                 GTK_ACCESSIBLE_PROPERTY_LABEL,
+                                 "Back to terminal", -1);
+  g_signal_connect(back, "clicked", G_CALLBACK(overview_back_clicked), owner);
+  adw_header_bar_pack_start(header, back);
+  g_object_set_qdata(G_OBJECT(owner), overview_back_quark, back);
+  strata_hover_renderer_maybe_attach(back);
+}
+
 static void maybe_restart_tab_overview(GtkWidget *widget) {
   if (!gtk_widget_has_css_class(widget, "overview")) return;
+  ensure_overview_back_button(widget);
   if (!overview_restart_quark)
     overview_restart_quark =
         g_quark_from_static_string("strata-tab-overview-restart");
@@ -481,8 +582,12 @@ static gboolean classify_button(GtkWidget *button, StrataGlyph *glyph) {
     *glyph = STRATA_GLYPH_TABS;
     return TRUE;
   }
-  if (ancestor_named(button, "TabThumbnail")) {
+  if (gtk_widget_has_css_class(button, "tab-close-button")) {
     *glyph = STRATA_GLYPH_CLOSE;
+    return TRUE;
+  }
+  if (gtk_widget_has_css_class(button, "strata-overview-back")) {
+    *glyph = STRATA_GLYPH_BACK;
     return TRUE;
   }
   return FALSE;
@@ -513,6 +618,8 @@ gboolean strata_hover_renderer_maybe_attach(void *widget_ptr) {
   StrataHover *renderer = g_object_new(strata_hover_get_type(), NULL);
   renderer->button = button;
   renderer->glyph = glyph;
+  if (gtk_widget_has_css_class(button, "strata-overview-back"))
+    renderer->center_glyph = TRUE;
   for (GtkWidget *parent = gtk_widget_get_parent(button); parent;
        parent = gtk_widget_get_parent(parent)) {
     if (!strcmp(gtk_widget_get_css_name(parent), "dialog") ||

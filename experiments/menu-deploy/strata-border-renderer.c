@@ -23,6 +23,7 @@ struct _StrataBorder {
   StrataBorderMode mode;
   float start_delay;
   float corner_radius;
+  guint segment_count;
   gboolean inline_renderer;
   gboolean running;
 };
@@ -162,7 +163,7 @@ static void strata_border_snapshot(GtkWidget *widget, GtkSnapshot *snapshot) {
     /* Compact rows expose segment boundaries more readily than full menus.
      * Supersample the identical ignition field without changing its timing,
      * seeds, stroke, or glow. */
-    const guint segment_count = self->inline_renderer ? 192 : 24;
+    const guint segment_count = self->segment_count;
     for (guint i = 0; i < segment_count; i++) {
       float level = multipoint_level(progress,
                                      (i + 0.5f) / segment_count);
@@ -205,6 +206,15 @@ static gboolean border_tick(GtkWidget *widget, GdkFrameClock *clock,
   StrataBorder *self = (StrataBorder *)widget;
   if (!self->running) return G_SOURCE_REMOVE;
   gtk_widget_queue_draw(widget);
+  float duration = self->mode == STRATA_BORDER_PATROL ? 0.52f
+      : self->mode == STRATA_BORDER_FLUORESCENT ? 0.76f : 0.90f;
+  float elapsed = (g_get_monotonic_time() - self->start_time) / 1000000.0f;
+  if (elapsed >= self->start_delay + duration) {
+    /* The snapshot function preserves the completed frame. Stop asking the
+     * compositor for identical frames until the next explicit restart. */
+    self->tick_id = 0;
+    return G_SOURCE_REMOVE;
+  }
   return G_SOURCE_CONTINUE;
 }
 
@@ -228,6 +238,7 @@ static void strata_border_class_init(StrataBorderClass *klass) {
 static void strata_border_init(StrataBorder *self) {
   self->start_delay = 0.69f;
   self->corner_radius = 12.0f;
+  self->segment_count = 24;
   gtk_widget_set_can_target(GTK_WIDGET(self), FALSE);
   gtk_widget_set_hexpand(GTK_WIDGET(self), TRUE);
   gtk_widget_set_vexpand(GTK_WIDGET(self), TRUE);
@@ -244,9 +255,18 @@ gboolean strata_border_renderer_attach_inline(void *widget_ptr) {
   StrataBorder *renderer = g_object_new(strata_border_get_type(), NULL);
   renderer->target = widget;
   renderer->start_delay = 0.0f;
-  renderer->corner_radius = 11.0f;
+  /* The path is inset by one pixel in snapshot(). Match each visible CSS
+   * radius after that inset: overview cards are 14px, compact rows 12px. */
+  renderer->corner_radius = gtk_widget_has_css_class(widget, "card")
+      ? 13.0f : 11.0f;
   renderer->inline_renderer = TRUE;
-  gtk_widget_set_parent(GTK_WIDGET(renderer), widget);
+  /* Large card paths hide joins cleanly at half the compact-row density. */
+  renderer->segment_count = gtk_widget_has_css_class(widget, "card")
+      ? 96 : 192;
+  if (GTK_IS_OVERLAY(widget))
+    gtk_overlay_add_overlay(GTK_OVERLAY(widget), GTK_WIDGET(renderer));
+  else
+    gtk_widget_set_parent(GTK_WIDGET(renderer), widget);
   g_object_set_qdata(G_OBJECT(widget), renderer_quark, renderer);
   return TRUE;
 }
@@ -285,8 +305,12 @@ void strata_border_renderer_detach_inline(void *widget_ptr) {
   if (!self) return;
   strata_border_renderer_stop_inline(widget_ptr);
   g_object_set_qdata(G_OBJECT(widget_ptr), renderer_quark, NULL);
-  if (gtk_widget_get_parent(GTK_WIDGET(self)) == GTK_WIDGET(widget_ptr))
-    gtk_widget_unparent(GTK_WIDGET(self));
+  if (gtk_widget_get_parent(GTK_WIDGET(self)) == GTK_WIDGET(widget_ptr)) {
+    if (GTK_IS_OVERLAY(widget_ptr))
+      gtk_overlay_remove_overlay(GTK_OVERLAY(widget_ptr), GTK_WIDGET(self));
+    else
+      gtk_widget_unparent(GTK_WIDGET(self));
+  }
 }
 
 static GtkWidget *find_first_stack(GtkWidget *widget) {

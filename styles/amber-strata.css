@@ -1284,6 +1284,11 @@ taboverview > .overview tabgridchild:selected tabthumbnail .card {
     0 8px 20px alpha(@strata_bg, 0.68);
 }
 
+taboverview > .overview tabthumbnail:hover .card.strata-border-igniting {
+  border-color: transparent;
+  box-shadow: none;
+}
+
 taboverview > .overview tabthumbnail.strata-native-overview-tab:hover .card {
   animation: strata-overview-tab-hover 300ms cubic-bezier(0.18, 0.76, 0.22, 1) 1 both;
 }
@@ -1323,7 +1328,7 @@ taboverview > .overview tabthumbnail label {
 
 /* Dot-matrix close glyph for overview cards. The native hover renderer
  * reveals the same X one dot at a time. */
-taboverview > .overview tabthumbnail .card button {
+taboverview > .overview tabthumbnail button.tab-close-button {
   min-width: 32px;
   min-height: 34px;
   padding: 0;
@@ -1344,11 +1349,11 @@ taboverview > .overview tabthumbnail .card button {
   box-shadow: none;
 }
 
-taboverview > .overview tabthumbnail .card button image {
+taboverview > .overview tabthumbnail button.tab-close-button image {
   opacity: 0;
 }
 
-taboverview > .overview tabthumbnail .card button.strata-native-hover:hover {
+taboverview > .overview tabthumbnail button.tab-close-button.strata-native-hover:hover {
   background-image: none;
 }
 
@@ -1357,6 +1362,35 @@ taboverview > .overview .new-tab-button {
   background-color: @strata_surface_hover;
   border: 1px solid @strata_text;
   box-shadow: 0 0 10px alpha(@strata_text, 0.12);
+}
+
+taboverview > .overview headerbar button.strata-overview-back {
+  min-width: 32px;
+  min-height: 34px;
+  padding: 0;
+  color: @strata_bright;
+  background-color: alpha(@strata_bg, 0.24);
+  border: 1px solid alpha(@strata_border, 0.34);
+  border-radius: 7px;
+  background-image:
+    radial-gradient(circle at 12px 11px, currentColor 0, currentColor 1.3px, transparent 1.4px),
+    radial-gradient(circle at 9px 14px, currentColor 0, currentColor 1.3px, transparent 1.4px),
+    radial-gradient(circle at 6px 17px, currentColor 0, currentColor 1.3px, transparent 1.4px),
+    radial-gradient(circle at 9px 20px, currentColor 0, currentColor 1.3px, transparent 1.4px),
+    radial-gradient(circle at 12px 23px, currentColor 0, currentColor 1.3px, transparent 1.4px),
+    radial-gradient(circle at 12px 17px, currentColor 0, currentColor 1.3px, transparent 1.4px),
+    radial-gradient(circle at 16px 17px, currentColor 0, currentColor 1.3px, transparent 1.4px),
+    radial-gradient(circle at 20px 17px, currentColor 0, currentColor 1.3px, transparent 1.4px),
+    radial-gradient(circle at 24px 17px, currentColor 0, currentColor 1.3px, transparent 1.4px);
+  background-repeat: no-repeat;
+}
+
+taboverview > .overview button.strata-overview-back image {
+  opacity: 0;
+}
+
+taboverview > .overview button.strata-overview-back.strata-native-hover:hover {
+  background-image: none;
 }
 
 /* AdwDialog sheet used by Ghostty's command palette. */
@@ -1474,9 +1508,16 @@ window.inspector windowtitle label {
  * checked open. The non-hover glyph remains the portable CSS version. */
 windowcontrols button.strata-native-hover:hover,
 tabbar > button.strata-native-hover:hover,
-tabbar menubutton > button.strata-native-hover:hover,
-tabbar splitbutton > button.strata-native-hover:hover,
-tabbar splitbutton > menubutton > button.strata-native-hover:hover {
+tabbar splitbutton > button.strata-native-hover:hover {
+  animation: none;
+  background-image: none;
+}
+
+/* Closed menu buttons use the native hover layer. Once opened, their
+ * persistent inverted CSS state owns the complete frame—even while hovered—
+ * so pointer leave cannot expose a second half-finished animation. */
+tabbar menubutton:not(.strata-menu-open) > button.strata-native-hover:hover,
+tabbar splitbutton > menubutton:not(.strata-menu-open) > button.strata-native-hover:hover {
   animation: none;
   background-image: none;
 }
