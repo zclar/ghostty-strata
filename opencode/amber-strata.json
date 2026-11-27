@@ -122,22 +122,22 @@
       }
     },
     "syntax": {
-      "comment": "#8b8578",
-      "keyword": "#ff7b72",
-      "function": "#d2a8ff",
+      "comment": "#6b705c",
+      "keyword": "#ff5874",
+      "function": "#c792ea",
       "variable": "#e8e3d9",
-      "string": "#a5d6ff",
-      "number": "#ffa657",
-      "type": "#7ee787",
-      "operator": "#e8c076",
-      "punctuation": "#c9c2b4"
+      "string": "#a9dc76",
+      "number": "#ffcb6b",
+      "type": "#82aaff",
+      "operator": "#ffab70",
+      "punctuation": "#9aa5b1"
     },
     "markdown": {
       "text": "#f29a24",
       "heading": "#ffd052",
       "link": "#ffb52e",
       "linkText": "#d98622",
-      "code": "#a5d6ff",
+      "code": "#a9dc76",
       "blockQuote": "#e29422",
       "emphasis": "#f2b748",
       "strong": "#ffd052",
