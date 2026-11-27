@@ -6,7 +6,7 @@ config_dir="${XDG_CONFIG_HOME:-${HOME:?}/.config}/ghostty"
 font_dir="${XDG_DATA_HOME:-${HOME:?}/.local/share}/fonts/amber-strata"
 timestamp="$(date +%Y%m%d-%H%M%S)"
 
-mkdir -p "$config_dir/themes" "$config_dir/shaders" "$config_dir/styles" "$config_dir/profiles" "$font_dir"
+mkdir -p "$config_dir/themes" "$config_dir/shaders" "$config_dir/styles" "$config_dir/profiles" "$font_dir" "${XDG_CONFIG_HOME:-${HOME:?}/.config}/opencode/themes"
 
 link_file() {
     local source_path="$1"
@@ -27,6 +27,7 @@ link_file() {
     printf 'Linked: %s -> %s\n' "$target_path" "$source_path"
 }
 
+link_file "$repo_dir/opencode/amber-strata.json" "${XDG_CONFIG_HOME:-${HOME:?}/.config}/opencode/themes/amber-strata.json"
 link_file "$repo_dir/config.ghostty" "$config_dir/config.ghostty"
 link_file "$repo_dir/profile.sh" "$config_dir/profile.sh"
 link_file "$repo_dir/agent-profile.sh" "$config_dir/agent-profile.sh"
@@ -71,3 +72,4 @@ if [[ ! -e "$config_dir/shaders/active.glsl" ]]; then
 fi
 
 printf '\nAmber Strata installed. Restart Ghostty, or reload with Ctrl+Shift+,.\n'
+printf 'OpenCode: select the "amber-strata" theme via /themes, or set theme.name to "amber-strata" in ~/.config/opencode/cli.json.\n'

@@ -45,6 +45,7 @@ installation commands may differ, but the Ghostty configuration is identical.
 ## What is included
 
 - `config.ghostty` — complete Ghostty setup, including typography and window UI
+- `opencode/amber-strata.json` — OpenCode TUI theme using the same palette (amber text, smoked raised surfaces, amber selection)
 - `themes/Amber Strata` — the portable 16-color amber palette
 - `shaders/amber-strata.glsl` — clean phosphor glow and cursor animation
 - `shaders/classic-crt.glsl` — optional scanlines, grain, flicker, and vignette
@@ -153,6 +154,28 @@ animated block cursor; `glow-off` removes character glow and the typing pulse.
 ./profile.sh glow-soft
 ./profile.sh glow-off
 ```
+
+## OpenCode
+
+`opencode/amber-strata.json` is a native OpenCode TUI theme built from the
+same palette: amber foreground on the smoked `#100902` base, raised surfaces
+matched to the GTK panel tones, amber selection inversion, and syntax colors
+drawn from the ANSI palette. The installer links it into
+`~/.config/opencode/themes/`. Enable it in `~/.config/opencode/cli.json`:
+
+```json
+{
+  "theme": {
+    "name": "amber-strata",
+    "mode": "dark"
+  }
+}
+```
+
+or pick **amber-strata** from `/themes` inside OpenCode. The theme is a
+single dark mode; light mode falls back to it. For a fully transparent
+background that lets the Ghostty smoked glass show through, set
+`background.base` to `"transparent"` in the theme file.
 
 ## Agent compatibility
 
@@ -295,6 +318,7 @@ rm ~/.config/ghostty/styles/amber-strata.css
 rm ~/.config/ghostty/profiles/active.ghostty
 rm ~/.config/ghostty/profiles/glow-on.ghostty
 rm ~/.config/ghostty/profiles/glow-off.ghostty
+rm ~/.config/opencode/themes/amber-strata.json
 rm ~/.local/share/fonts/amber-strata/StrataDot-Regular.ttf
 rm ~/.local/share/fonts/amber-strata/StrataSquare-Regular.ttf
 rm ~/.local/share/fonts/amber-strata/StrataMatrix-Regular.ttf
